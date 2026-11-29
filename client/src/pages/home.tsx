@@ -17,6 +17,7 @@ import { VrathamsList } from "@/components/vrathams-list";
 import { VrathamDetail } from "@/components/vratham-detail";
 import { FestivalBanner } from "@/components/festival-banner";
 import { FestivalDetail } from "@/components/festival-detail";
+import { FestivalSpotlight } from "@/components/festival-spotlight";
 import { ChatWidget } from "@/components/chat-widget";
 import { vrathamForDate, vrathamBySlug, type Vratham } from "@/lib/vrathams";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -245,6 +246,7 @@ export default function Home() {
 
       <main className="container mx-auto px-4 pt-6 pb-28 md:pb-6">
         {todayVratham && <FestivalBanner vratham={todayVratham} onOpen={openVratham} />}
+        {!selectedFestival && <FestivalSpotlight festivals={allFestivals} onOpen={openFestival} />}
         <InstallBanner />
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
           {/* Desktop: centered top tabs. Mobile: fixed bottom icon nav. */}
@@ -401,6 +403,10 @@ export default function Home() {
         day={selectedDay}
         open={modalOpen}
         onOpenChange={setModalOpen}
+        onFestivalClick={(festival) => {
+          setModalOpen(false);
+          openFestival(festival);
+        }}
       />
 
       <ChatWidget />

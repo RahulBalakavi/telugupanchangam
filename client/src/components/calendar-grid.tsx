@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { CalendarDay } from "@shared/schema";
 import { Skeleton } from "@/components/ui/skeleton";
+import { festivalContent } from "@/lib/festival-content";
 
 interface CalendarGridProps {
   days: CalendarDay[];
@@ -144,7 +145,9 @@ export function CalendarGrid({
                   !day.isCurrentMonth && "opacity-40",
                   isSelected && !isHighlighted && !day.isToday && "bg-primary/10 border-primary/30",
                   isHighlighted && "ring-2 ring-accent ring-offset-2 bg-accent/15 animate-pulse",
-                  isSunday && !day.isToday && "text-destructive"
+                  isSunday && !day.isToday && "text-destructive",
+                  !day.isToday && day.festivals.some((f) => festivalContent(f.id)?.gallery?.length) &&
+                    "border-[hsl(var(--gold)/0.7)] bg-gradient-to-br from-[hsl(var(--saffron)/0.12)] to-[hsl(var(--gold)/0.10)] shadow-[0_0_12px_-4px_hsl(var(--saffron)/0.6)]"
                 )}
                 data-testid={`button-day-${dayDateStr || index}`}
               >

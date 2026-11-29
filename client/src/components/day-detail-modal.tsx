@@ -8,18 +8,20 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { MoonPhase } from "./moon-phase";
-import { Calendar, Moon, Star, Sunrise, Sunset, MapPin, Sun, ExternalLink } from "lucide-react";
+import { Calendar, Moon, Star, Sunrise, Sunset, MapPin, Sun, ExternalLink, ChevronRight } from "lucide-react";
 import { Link } from "wouter";
-import type { CalendarDay } from "@shared/schema";
+import type { CalendarDay, Festival } from "@shared/schema";
+import { festivalContent } from "@/lib/festival-content";
 import { useLanguage } from "@/hooks/use-language";
 
 interface DayDetailModalProps {
   day: CalendarDay | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onFestivalClick?: (festival: Festival) => void;
 }
 
-export function DayDetailModal({ day, open, onOpenChange }: DayDetailModalProps) {
+export function DayDetailModal({ day, open, onOpenChange, onFestivalClick }: DayDetailModalProps) {
   const { language, t } = useLanguage();
   
   if (!day) return null;
@@ -211,30 +213,46 @@ export function DayDetailModal({ day, open, onOpenChange }: DayDetailModalProps)
                 <h3 className="font-medium text-sm text-muted-foreground uppercase tracking-wide">
                   {t("పండుగలు", "Festivals")}
                 </h3>
-                {festivals.map((festival) => (
-                  <div
+                {festivals.map((festival) => {
+                  const rich = festivalContent(festival.id);
+                  const thumb = rich?.gallery?.[0]?.src;
+                  return (
+                  <button
+                    type="button"
                     key={festival.id}
-                    className="p-3 rounded-md bg-muted/50"
+                    onClick={() => onFestivalClick?.(festival)}
+                    className={`w-full text-left p-3 rounded-md hover-elevate ${rich ? "border" : "bg-muted/50"}`}
+                    style={rich ? { borderColor: "hsl(var(--gold) / 0.5)", background: "linear-gradient(120deg, hsl(var(--saffron) / 0.10), hsl(var(--gold) / 0.08))" } : undefined}
                     data-testid={`modal-festival-${festival.id}`}
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <h4 className="font-medium">
-                          {language === "telugu" ? festival.nameTelugu : festival.name}
-                        </h4>
+                    <div className="flex items-start gap-3">
+                      {thumb && (
+                        <img src={thumb} alt="" aria-hidden="true" className="h-14 w-14 flex-none rounded-md object-cover object-top" />
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <h4 className="font-medium">
+                            {language === "telugu" ? festival.nameTelugu : festival.name}
+                          </h4>
+                          <Badge variant="outline" className="capitalize">
+                            {language === "telugu"
+                              ? (festival.type === "major" ? "ప్రధాన" : festival.type === "minor" ? "చిన్న" : "ప్రాంతీయ")
+                              : festival.type
+                            }
+                          </Badge>
+                        </div>
+                        <p className="text-sm mt-1">
+                          {language === "telugu" ? (festival.descriptionTelugu || festival.description) : festival.description}
+                        </p>
+                        <p className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-primary">
+                          {t("పండుగ పేజీ తెరవండి", "Open festival page")}
+                          <ChevronRight className="h-4 w-4" />
+                        </p>
                       </div>
-                      <Badge variant="outline" className="capitalize">
-                        {language === "telugu" 
-                          ? (festival.type === "major" ? "ప్రధాన" : festival.type === "minor" ? "చిన్న" : "ప్రాంతీయ")
-                          : festival.type
-                        }
-                      </Badge>
                     </div>
-                    <p className="text-sm mt-2">
-                      {language === "telugu" ? (festival.descriptionTelugu || festival.description) : festival.description}
-                    </p>
-                  </div>
-                ))}
+                  </button>
+                  );
+                })}
               </div>
             </>
           )}
