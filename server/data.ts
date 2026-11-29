@@ -143,6 +143,19 @@ export const festivals: Festival[] = [
     relatedTithi: "Chaturthi",
   },
   {
+    id: "kalabhairava-ashtami-2026",
+    name: "Kalabhairava Ashtami",
+    nameTelugu: "కాలభైరవాష్టమి",
+    // Kartika Bahula (Krishna) Ashtami in the Telugu amanta calendar, i.e.
+    // Margashirsha Krishna Ashtami in purnimanta. In IST the Ashtami runs
+    // 12:12 AM - 11:14 PM on Dec 1 (this engine), matching India listings.
+    date: "2026-12-01",
+    description: "Appearance day of Lord Kalabhairava, the fierce form of Shiva and guardian of Kashi. Observed with fasting, night worship and lamps of sesame oil.",
+    descriptionTelugu: "శివుని ఉగ్ర రూపమైన కాలభైరవుని జయంతి. ఉపవాసం, రాత్రి పూజ, నువ్వుల నూనె దీపారాధన.",
+    type: "minor",
+    relatedTithi: "Ashtami",
+  },
+  {
     id: "ekadashi-special-2026",
     name: "Vaikunta Ekadashi",
     nameTelugu: "వైకుంఠ ఏకాదశి",

@@ -10,6 +10,33 @@ export interface FestivalContent {
   aboutTe: string[];
   /** Slug of the vratham (puja) performed for this festival, if any. */
   vrathamSlug?: string;
+  /** YouTube videos for the day: how to observe it, stotrams to recite. */
+  videos?: FestivalVideo[];
+  /** Hero carousel images; replaces the single hero image when present. */
+  gallery?: GalleryImage[];
+}
+
+export interface GalleryImage {
+  src: string;
+  captionEn: string;
+  captionTe: string;
+  credit: string;
+  license: string;
+  sourceUrl: string;
+}
+
+const COMMONS = "https://commons.wikimedia.org/wiki/File:";
+const BHAIRAVA_IMG = "/img/bhairava";
+
+export interface FestivalVideo {
+  youtubeId: string;
+  headingEn: string;
+  headingTe: string;
+  title: string;
+  channel: string;
+  /** One-line note on what the video covers. */
+  noteEn: string;
+  noteTe: string;
 }
 
 /** Used when a festival has no specific entry below. */
@@ -192,6 +219,53 @@ const CONTENT: Record<string, FestivalContent> = {
     aboutTe: [
       "నాగుల చవితి సంతాన క్షేమం, కుటుంబ రక్షణ కోసం నాగ దేవతలను ఆరాధించే పండుగ.",
       "దీపావళి తర్వాత వచ్చే కార్తీక శుద్ధ చవితి నాడు స్త్రీలు ఉపవాసం ఉండి పుట్ట వద్దకు వెళ్లి పాలు, చలిమిడి, పసుపు-కుంకుమ సమర్పిస్తారు. పిల్లల ఆరోగ్యం, సర్ప దోష నివారణ కోసం ప్రార్థిస్తారు. చాలా మంది ఈ రోజు నాగరాజైన సుబ్రహ్మణ్యేశ్వర స్వామిని కూడా పూజిస్తారు.",
+    ],
+  },
+  "kalabhairava-ashtami": {
+    image: `https://mytelugupanchangam.space${BHAIRAVA_IMG}/kathmandu-kala-bhairava.jpg`,
+    gallery: [
+      { src: `${BHAIRAVA_IMG}/kathmandu-kala-bhairava.jpg`, captionEn: "Kala Bhairava, Kathmandu Durbar Square", captionTe: "కాలభైరవుడు, ఖాట్మండు దర్బార్ స్క్వేర్", credit: "Im sujit007", license: "CC BY-SA 4.0", sourceUrl: `${COMMONS}Nepal_-_Kathmandu_-_Durbar_Square_-_Kala_Bhairava.jpg` },
+      { src: `${BHAIRAVA_IMG}/bhairava-painting.jpg`, captionEn: "Bhairava with his dog, traditional gouache painting", captionTe: "శునక వాహనంతో భైరవుడు, సంప్రదాయ చిత్రం", credit: "Unknown artist", license: "Public domain", sourceUrl: `${COMMONS}Bhairava_drawing.jpg` },
+      { src: `${BHAIRAVA_IMG}/srisailam-kala-bhairava-temple.jpg`, captionEn: "Kala Bhairava temple, Srisailam", captionTe: "కాలభైరవ ఆలయం, శ్రీశైలం", credit: "Adityamadhav83", license: "CC BY 4.0", sourceUrl: `${COMMONS}Kala_Bhairava_Temple_view_in_Srisailam.jpg` },
+      { src: `${BHAIRAVA_IMG}/asitanga-bhairava-ujjain.jpg`, captionEn: "Asitanga Bhairava, 10th-century sculpture from Ujjain", captionTe: "అసితాంగ భైరవుడు, ఉజ్జయినీ శిల్పం (10వ శతాబ్దం)", credit: "MANGAL", license: "CC BY-SA 4.0", sourceUrl: `${COMMONS}Bhairav_10AD.jpg` },
+      { src: `${BHAIRAVA_IMG}/tirunedunkulam-kala-bhairava.jpg`, captionEn: "Kala Bhairava, Nedungalanathar Temple, Tirunedunkulam", captionTe: "కాలభైరవుడు, నెడుంగళనాథర్ ఆలయం, తిరునెడుంకుళం", credit: "K.Sreeram", license: "CC0", sourceUrl: `${COMMONS}Kala_Bhairava_At_Tirunedunkulam_Nedungalanathar_Temple.jpg` },
+      { src: `${BHAIRAVA_IMG}/dancing-bhairava-indian-museum.jpg`, captionEn: "Dancing Bhairava, Indian Museum, Kolkata", captionTe: "నృత్య భైరవుడు, ఇండియన్ మ్యూజియం, కోల్‌కతా", credit: "Kritzolina", license: "CC BY-SA 4.0", sourceUrl: `${COMMONS}Dancing_Bhairava_in_the_Indian_Museum,_Kolkata_02.jpg` },
+      { src: `${BHAIRAVA_IMG}/durbar-square-kala-bhairava.jpg`, captionEn: "Kala Bhairava stone relief, Kathmandu", captionTe: "కాలభైరవ శిలా విగ్రహం, ఖాట్మండు", credit: "Jorge Láscar", license: "CC BY 2.0", sourceUrl: `${COMMONS}Kala_Bhairava_crushing_the_demon_Vetalaat_-_Durbar_Square_(17827814631).jpg` },
+      { src: `${BHAIRAVA_IMG}/lacma-bhairava-tamil-nadu.jpg`, captionEn: "Shiva as Bhairava, 13th-century Tamil Nadu (LACMA)", captionTe: "భైరవ రూపంలో శివుడు, తమిళనాడు, 13వ శతాబ్దం", credit: "Los Angeles County Museum of Art", license: "Public domain", sourceUrl: `${COMMONS}Shiva_as_Bhairava_LACMA_M.70.42.4_(1_of_7).jpg` },
+    ],
+    aboutEn: [
+      "Kalabhairava Ashtami (Kalabhairava Jayanti) marks the appearance of Lord Kalabhairava, the fierce form of Shiva and the lord of time (kala). The Shiva Purana tells how Bhairava emerged from Shiva to humble Brahma's pride and severed his fifth head; the skull stayed fixed to his hand until he reached Kashi, where it finally fell. Ever since, Kalabhairava has been the kshetrapala — the guardian, or 'Kotwal' — of Kashi.",
+      "In the Telugu (amanta) calendar it falls on Kartika Bahula Ashtami, the same day that north Indian (purnimanta) calendars call Margashirsha Krishna Ashtami. The Krishna Ashtami of every month is a Kalashtami, but this one, his jayanti, is the most important of the year.",
+      "Bhairava is also worshipped as the Ashta Bhairavas, eight forms that guard the eight directions: Asitanga, Ruru, Chanda, Krodha, Unmatta, Kapala, Bhishana and Samhara Bhairava. Many devotees honour all eight on this day.",
+      "Devotees fast through the day and worship Bhairava in the evening and at night, the time most sacred to him. Lamps are lit with sesame or mustard oil, and black sesame, urad dal vadas, flowers and bilva leaves are offered. Reciting Adi Shankaracharya's Kalabhairava Ashtakam is a central part of the worship. Dogs, Bhairava's vahana, are fed with care on this day.",
+      "Worshipping Kalabhairava is believed to remove fear, protect from harm and ease the effects of Shani and Rahu. Bhairava stands as guardian in many Shiva temples, so devotees visit their local Shiva temple for darshan; and for pilgrims to Kashi, a visit to Kalabhairava is traditionally the first step, since a Kashi yatra is considered incomplete without his blessing.",
+    ],
+    aboutTe: [
+      "కాలభైరవాష్టమి (కాలభైరవ జయంతి) శివుని ఉగ్ర రూపమైన, కాలానికి అధిపతి అయిన కాలభైరవుడు అవతరించిన రోజు. బ్రహ్మదేవుని అహంకారాన్ని అణచడానికి శివుని నుండి భైరవుడు ఉద్భవించి బ్రహ్మ ఐదవ శిరస్సును ఖండించాడని శివపురాణం చెబుతుంది. ఆ కపాలం ఆయన చేతికి అంటుకుని, కాశీ చేరాకే విడిపోయింది. అప్పటి నుండి కాలభైరవుడు కాశీ క్షేత్రపాలకుడు — 'కాశీ కొత్వాల్'.",
+      "తెలుగు (అమాంత) పంచాంగం ప్రకారం ఇది కార్తీక బహుళ అష్టమి నాడు వస్తుంది; ఉత్తర భారత (పూర్ణిమాంత) పంచాంగాలలో ఇదే రోజును మార్గశిర కృష్ణ అష్టమి అంటారు. ప్రతి నెలా బహుళ అష్టమి కాలాష్టమి అయినా, ఆయన జయంతి అయిన ఈ అష్టమి సంవత్సరంలో అత్యంత ముఖ్యమైనది.",
+      "అష్ట దిక్కులను కాపాడే ఎనిమిది రూపాలుగా — అసితాంగ, రురు, చండ, క్రోధ, ఉన్మత్త, కపాల, భీషణ, సంహార భైరవులుగా — భైరవుడు అష్టభైరవులుగా కూడా పూజలందుకుంటాడు. చాలా మంది భక్తులు ఈ రోజు ఎనిమిది రూపాలనూ స్మరిస్తారు.",
+      "భక్తులు పగలంతా ఉపవాసం ఉండి, భైరవునికి ప్రీతికరమైన సాయంత్రం, రాత్రి వేళల్లో పూజిస్తారు. నువ్వుల నూనె లేదా ఆవ నూనెతో దీపాలు వెలిగించి, నల్ల నువ్వులు, మినప గారెలు, పూలు, బిల్వ పత్రాలు సమర్పిస్తారు. ఆదిశంకరాచార్యులు రచించిన కాలభైరవాష్టకం పఠించడం ఈ పూజలో ప్రధానం. భైరవుని వాహనమైన శునకాలకు ఈ రోజు ఆహారం పెడతారు.",
+      "కాలభైరవుని ఆరాధన భయాన్ని తొలగించి, ఆపదల నుండి రక్షించి, శని, రాహు దోషాల ప్రభావాన్ని తగ్గిస్తుందని విశ్వాసం. అనేక శివాలయాలలో భైరవుడు క్షేత్రపాలకుడిగా ఉంటాడు, కాబట్టి భక్తులు తమ దగ్గరలోని శివాలయాన్ని దర్శిస్తారు. కాశీ యాత్రికులు మొదట కాలభైరవుని దర్శించుకోవడం సంప్రదాయం — ఆయన అనుగ్రహం లేనిదే కాశీ యాత్ర సంపూర్ణం కాదని నమ్మకం.",
+    ],
+    videos: [
+      {
+        youtubeId: "gFRpoyEaNWo",
+        headingEn: "How to observe — video",
+        headingTe: "ఎలా ఆచరించాలి — వీడియో",
+      title: "Upcoming Kalabhairava Jayanti Sadhana | 2026",
+      channel: "Rajarshi Nandy",
+      noteEn: "Rajarshi Nandy explains how to observe Kalabhairava Jayanti 2026 — the sadhana, deepa daan and what to offer.",
+      noteTe: "కాలభైరవ జయంతి 2026 ఎలా ఆచరించాలో — సాధన, దీపదానం, నైవేద్యాల గురించి రాజర్షి నంది వివరణ (ఆంగ్లంలో).",
+      },
+      {
+        youtubeId: "15A9Fp09QzY",
+        headingEn: "Kalabhairava Ashtakam",
+        headingTe: "కాలభైరవాష్టకం",
+        title: "Kalabhairavashtakam — Telugu lyrics and meaning",
+        channel: "Raghava Reddy Videos",
+        noteEn: "Adi Shankaracharya's Kalabhairava Ashtakam with Telugu lyrics and meaning — recite or listen along during the puja.",
+        noteTe: "ఆదిశంకరాచార్య విరచిత కాలభైరవాష్టకం — తెలుగు సాహిత్యం, భావంతో. పూజ సమయంలో పఠించండి లేదా వింటూ పాడండి.",
+      },
     ],
   },
 };

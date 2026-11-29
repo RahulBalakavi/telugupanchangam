@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarDays, Flower2, CalendarSearch, ChevronRight } from "lucide-react";
+import { ArrowLeft, CalendarDays, Flower2, CalendarSearch, ChevronRight, PlayCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -6,6 +6,7 @@ import { useLanguage } from "@/hooks/use-language";
 import type { Festival } from "@shared/schema";
 import { festivalContent, FALLBACK_IMAGE } from "@/lib/festival-content";
 import { vrathamBySlug } from "@/lib/vrathams";
+import { FestivalGalleryHero } from "@/components/festival-gallery-hero";
 
 interface FestivalDetailProps {
   festival: Festival;
@@ -40,6 +41,17 @@ export function FestivalDetail({ festival, onBack, onOpenVratham, onViewInCalend
           : "ప్రాంతీయ"
       : festival.type;
 
+  const heroOverlay = (
+    <>
+      <Badge className="mb-3 capitalize bg-white/15 text-white border-white/25 backdrop-blur">{typeLabel}</Badge>
+      <h1 className="font-telugu text-3xl md:text-5xl font-semibold text-white leading-tight">{name}</h1>
+      <p className="text-white/85 mt-2 flex items-center gap-2">
+        <CalendarDays className="h-4 w-4" />
+        {dateLabel}
+      </p>
+    </>
+  );
+
   return (
     <div className="space-y-6" data-testid={`festival-detail-${festival.id}`}>
       <Button variant="ghost" size="sm" className="gap-2" onClick={onBack} data-testid="button-festival-back">
@@ -47,25 +59,21 @@ export function FestivalDetail({ festival, onBack, onOpenVratham, onViewInCalend
         {t("అన్ని పండుగలు", "All Festivals")}
       </Button>
 
-      {/* Hero image */}
-      <section className="relative overflow-hidden rounded-[20px] border" style={{ borderColor: "hsl(var(--cel-line) / 0.5)" }}>
-        <img
-          src={image}
-          alt={name}
-          className="w-full h-64 md:h-80 object-cover"
-          loading="lazy"
-          data-testid="festival-hero-image"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
-        <div className="absolute bottom-0 left-0 right-0 p-6 md:p-9">
-          <Badge className="mb-3 capitalize bg-white/15 text-white border-white/25 backdrop-blur">{typeLabel}</Badge>
-          <h1 className="font-telugu text-3xl md:text-5xl font-semibold text-white leading-tight">{name}</h1>
-          <p className="text-white/85 mt-2 flex items-center gap-2">
-            <CalendarDays className="h-4 w-4" />
-            {dateLabel}
-          </p>
-        </div>
-      </section>
+      {content?.gallery?.length ? (
+        <FestivalGalleryHero images={content.gallery} overlay={heroOverlay} />
+      ) : (
+        <section className="relative overflow-hidden rounded-[20px] border" style={{ borderColor: "hsl(var(--cel-line) / 0.5)" }}>
+          <img
+            src={image}
+            alt={name}
+            className="w-full h-64 md:h-80 object-cover"
+            loading="lazy"
+            data-testid="festival-hero-image"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
+          <div className="absolute bottom-0 left-0 right-0 p-6 md:p-9">{heroOverlay}</div>
+        </section>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* About */}
@@ -76,6 +84,41 @@ export function FestivalDetail({ festival, onBack, onOpenVratham, onViewInCalend
               <p key={i}>{para}</p>
             ))}
           </div>
+
+          {content?.videos?.map((video) => (
+            <section key={video.youtubeId} className="pt-4 space-y-3" data-testid={`festival-video-${video.youtubeId}`}>
+              <h2 className="cel-panel-title flex items-center gap-2">
+                <PlayCircle className="h-4 w-4" />
+                {language === "telugu" ? video.headingTe : video.headingEn}
+              </h2>
+              <div
+                className="relative w-full overflow-hidden rounded-[16px] border bg-black"
+                style={{ aspectRatio: "16 / 9", borderColor: "hsl(var(--cel-line) / 0.5)" }}
+              >
+                <iframe
+                  src={`https://www.youtube-nocookie.com/embed/${video.youtubeId}`}
+                  title={video.title}
+                  className="absolute inset-0 h-full w-full"
+                  loading="lazy"
+                  allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  allowFullScreen
+                />
+              </div>
+              <p className="text-sm text-muted-foreground">
+                {language === "telugu" ? video.noteTe : video.noteEn}{" "}
+                <a
+                  href={`https://www.youtube.com/watch?v=${video.youtubeId}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary underline-offset-2 hover:underline"
+                  data-testid="link-festival-video"
+                >
+                  {t("YouTubeలో చూడండి", "Watch on YouTube")} — {video.channel}
+                </a>
+              </p>
+            </section>
+          ))}
         </div>
 
         {/* Actions */}

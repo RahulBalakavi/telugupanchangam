@@ -366,6 +366,7 @@ function festivalPage(slug: string): PageMeta | null {
   ${paragraphs(about)}
   <h2>తెలుగులో</h2>
   ${paragraphs(aboutTe)}
+  ${(content?.videos ?? []).map((v) => `<h2>${esc(v.headingEn)}</h2>\n  <p>${esc(v.noteEn)} <a href="https://www.youtube.com/watch?v=${esc(v.youtubeId)}" rel="noopener">Watch “${esc(v.title)}” by ${esc(v.channel)} on YouTube →</a></p>`).join("\n  ")}
   ${vrathamSlug ? `<p><a href="/vrathams/${esc(vrathamSlug)}">How to perform the ${esc(f.name)} vratham (puja guide) →</a></p>` : ""}
   ${otherYears.length ? `<p>${otherYears.map((o) => `<a href="/festivals/${esc(o.id)}">${esc(o.name)} ${esc(o.date.slice(0, 4))} (${esc(formatDate(o.date))}) →</a>`).join(" · ")}</p>` : ""}
   ${faqSection(faq)}
