@@ -49,6 +49,11 @@ services:
       # characters; changing it signs everyone out.
       - key: SADHANA_SESSION_SECRET
         sync: false
+      # Kill switch: set SADHANA_ENABLED to false to hide the Sadhana tab and page
+      # and turn its API off, without touching the stored data. Unset or any
+      # other value leaves it on.
+      - key: SADHANA_ENABLED
+        sync: false
       # OAuth client id of type "Web application" from Google Cloud, with
       # https://mytelugupanchangam.space as an authorized JavaScript origin.
       - key: GOOGLE_CLIENT_ID

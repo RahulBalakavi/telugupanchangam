@@ -6,7 +6,7 @@ import test from "node:test";
 import express from "express";
 import { sql } from "drizzle-orm";
 import { db, pool } from "./db";
-import { registerSadhana, type SadhanaConfig } from "./sadhana";
+import { registerSadhana, type SadhanaConfig, isEnabled } from "./sadhana";
 import { dueDay, sendDueReminders } from "./sadhana-reminders";
 
 const GOOGLE = "test-client.apps.googleusercontent.com";
@@ -173,6 +173,8 @@ test("sadhana accounts stay off, without touching the database, until a secret a
   const app = express();
   app.use(express.json());
   await registerSadhana(app, { ...config, secret: "" });
+  assert.equal(isEnabled(config), true);
+  assert.equal(isEnabled({ ...config, switchedOff: true }), false, "the kill switch wins over a complete configuration");
   const server = app.listen(0, "127.0.0.1");
   await once(server, "listening");
   const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
