@@ -16,6 +16,7 @@ export interface VerifyOptions {
   secret: string;
   now: number;
   fetchJwks: (url: string) => Promise<Jwks>;
+  browserId: string;
 }
 
 const PROVIDERS: Record<Provider, { jwksUrl: string; issuers: string[] }> = {
@@ -59,22 +60,24 @@ export async function fetchJwksCached(url: string): Promise<Jwks> {
 }
 
 /**
- * Issues a short-lived nonce the sign-in page hands to the provider, so a captured ID token cannot be replayed later.
+ * Issues a short-lived nonce the sign-in page hands to the provider, tied to one browser's id cookie,
+ * so a captured ID token cannot be replayed later or from another browser.
  */
-export function issueNonce(secret: string, now: number): string {
+export function issueNonce(secret: string, now: number, browserId: string): string {
   const body = `${now}.${randomBytes(9).toString("base64url")}`;
-  return `${body}.${sign(`nonce:${body}`, secret)}`;
+  return `${body}.${sign(`nonce:${body}:${browserId}`, secret)}`;
 }
 
 /**
- * Reports whether a nonce was issued by this server within the last ten minutes.
+ * Reports whether a nonce was issued by this server to this browser within the last ten minutes.
  */
-function nonceIsFresh(nonce: string, secret: string, now: number): boolean {
+function nonceIsFresh(nonce: string, secret: string, now: number, browserId: string): boolean {
+  if (!browserId) return false;
   const parts = nonce.split(".");
   if (parts.length !== 3) return false;
   const body = `${parts[0]}.${parts[1]}`;
   const issuedAt = Number(parts[0]);
-  return safeEqual(parts[2], sign(`nonce:${body}`, secret)) && now - issuedAt >= 0 && now - issuedAt <= NONCE_TTL_MS;
+  return safeEqual(parts[2], sign(`nonce:${body}:${browserId}`, secret)) && now - issuedAt >= 0 && now - issuedAt <= NONCE_TTL_MS;
 }
 
 /**
@@ -106,7 +109,7 @@ export async function verifyIdToken(provider: Provider, idToken: string, options
   if (!issuers.includes(claims.iss)) throw new Error("Wrong issuer");
   if (!audiences.some(audience => options.audiences.includes(audience))) throw new Error("Wrong audience");
   if (typeof claims.exp !== "number" || claims.exp * 1000 <= options.now) throw new Error("Token expired");
-  if (typeof claims.nonce !== "string" || !nonceIsFresh(claims.nonce, options.secret, options.now)) throw new Error("Bad nonce");
+  if (typeof claims.nonce !== "string" || !nonceIsFresh(claims.nonce, options.secret, options.now, options.browserId)) throw new Error("Bad nonce");
   if (typeof claims.sub !== "string" || !claims.sub) throw new Error("No subject");
   return { subject: claims.sub, name: typeof claims.name === "string" ? claims.name : undefined };
 }

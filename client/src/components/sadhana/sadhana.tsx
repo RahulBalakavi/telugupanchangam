@@ -7,12 +7,12 @@ import { gotraLine } from "@/lib/sadhana/regimen";
 import { SadhanaProvider, useSadhana } from "@/lib/sadhana/store";
 import { Dashboard } from "./dashboard";
 import { Detail } from "./detail";
+import { Guest } from "./guest";
 import { useLang } from "./parts";
 import { Quiz } from "./quiz";
 import { RegimenEditor } from "./regimen-editor";
 import { Session } from "./session";
 import { Share } from "./share";
-import { SignIn } from "./sign-in";
 
 type View =
   | { name: "home" }
@@ -32,8 +32,8 @@ function SadhanaViews({ panchang }: { panchang?: PanchangData }) {
   const [view, setView] = useState<View>({ name: "home" });
 
   useEffect(() => {
-    trackPageview(view.name === "home" ? "/sadhana" : `/sadhana/${view.name}`);
-  }, [view.name]);
+    if (account) trackPageview(view.name === "home" ? "/sadhana" : `/sadhana/${view.name}`);
+  }, [view.name, account]);
 
   const weekday = WEEKDAYS[weekdayOf(today)][lang];
   const tithi = panchang ? (lang === "te" ? `${panchang.pakshaTelugu} ${panchang.tithiTelugu}` : `${panchang.paksha} ${panchang.tithi}`) : "";
@@ -42,7 +42,7 @@ function SadhanaViews({ panchang }: { panchang?: PanchangData }) {
   const home = () => setView({ name: "home" });
 
   if (!ready) return null;
-  if (!account) return <SignIn />;
+  if (!account) return <Guest />;
 
   return (
     <>

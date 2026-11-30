@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Activity, CATALOG, dayCompletion, getStats, regimenStreak, regimenValidThrough, streakValidThrough, withTarget } from "./core";
+import { Activity, CATALOG, accountCopyWins, dayCompletion, getStats, regimenStreak, regimenValidThrough, streakValidThrough, withTarget } from "./core";
 import { DEITIES, GOALS, buildRegimen, regimenMinutes } from "./regimen";
 import { existsSync } from "node:fs";
 import { resumePage, textFor } from "./texts";
@@ -103,4 +103,13 @@ test("every outside link belongs to a catalog practice and points at Gita Press 
   assert.equal(isPlaylist(linksFor("hanuman-chalisa")!.youtube!.url), false);
   assert.equal(linksFor("no-such-practice"), undefined);
   assert.equal(linksFor(undefined), undefined);
+});
+
+test("a regimen built before signing in never replaces one the account already has", () => {
+  assert.equal(accountCopyWins({ updatedAt: 900 }, "u1", 100, null), true);
+  assert.equal(accountCopyWins({ updatedAt: 900, ownerId: "u2" }, "u1", 100, null), true);
+  assert.equal(accountCopyWins({ updatedAt: 900, ownerId: "u1" }, "u1", 100, null), false);
+  assert.equal(accountCopyWins({ updatedAt: 900, ownerId: "u1" }, "u1", 950, null), true);
+  assert.equal(accountCopyWins({ updatedAt: 900, ownerId: "u1" }, "u1", 100, 100), false);
+  assert.equal(accountCopyWins({ updatedAt: 900, ownerId: "u1" }, "u1", 120, 100), true);
 });

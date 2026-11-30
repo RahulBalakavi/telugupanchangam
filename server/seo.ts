@@ -816,8 +816,8 @@ export function pageForPath(pathname: string): PageMeta | null {
 // ---- HTML injection (replace-or-insert, so it never silently no-ops) ----
 
 function replaceOrInsert(html: string, re: RegExp, replacement: string): string {
-  if (re.test(html)) return html.replace(re, replacement);
-  return html.replace(/<\/head>/i, `  ${replacement}\n</head>`);
+  if (re.test(html)) return html.replace(re, () => replacement);
+  return html.replace(/<\/head>/i, () => `  ${replacement}\n</head>`);
 }
 
 export function injectSeo(template: string, meta: PageMeta): string {
@@ -825,7 +825,7 @@ export function injectSeo(template: string, meta: PageMeta): string {
   let html = template;
 
   // <title>
-  html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${esc(meta.title)}</title>`);
+  html = html.replace(/<title>[\s\S]*?<\/title>/i, () => `<title>${esc(meta.title)}</title>`);
 
   // description, canonical, og:* — replace if present, else insert.
   html = replaceOrInsert(
@@ -903,10 +903,10 @@ export function injectSeo(template: string, meta: PageMeta): string {
 
   // JSON-LD before </head>
   const ld = meta.jsonLd.map(jsonLdTag).join("\n");
-  html = html.replace(/<\/head>/i, `${ld}\n</head>`);
+  html = html.replace(/<\/head>/i, () => `${ld}\n</head>`);
 
   // Content into #root (React discards it on hydrate).
-  html = html.replace(/<div id="root">\s*<\/div>/i, `<div id="root">${meta.bodyHtml}</div>`);
+  html = html.replace(/<div id="root">\s*<\/div>/i, () => `<div id="root">${meta.bodyHtml}</div>`);
 
   return html;
 }

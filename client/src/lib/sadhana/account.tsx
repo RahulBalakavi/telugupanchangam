@@ -1,6 +1,6 @@
 import { getDeviceId } from "@/lib/device-id";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { Activity, DayEntries, SadhanaState, addDays, dayCompletion, getStats, regimenStreak, regimenValidThrough, streakValidThrough } from "./core";
+import { accountCopyWins, Activity, DayEntries, SadhanaState, addDays, dayCompletion, getStats, regimenStreak, regimenValidThrough, streakValidThrough } from "./core";
 import { useSadhana } from "./store";
 
 const STATE_TYPE = "application/vnd.sadhana+json";
@@ -174,11 +174,9 @@ export function AccountProvider({ children }: { children: ReactNode }) {
    * Compares this device's copy with the account's and keeps the account's when it has changed since the last sync.
    */
   const reconcile = useCallback(async (id: string, local: { updatedAt: number; ownerId?: string }) => {
-    const mine = local.ownerId === undefined || local.ownerId === id;
     try {
       const remote = await api<{ updatedAt: number; state: SadhanaState }>("GET", "/state");
-      const changedElsewhere = synced.current !== null && remote.updatedAt !== synced.current;
-      if (!mine || changedElsewhere || remote.updatedAt > local.updatedAt) {
+      if (accountCopyWins(local, id, remote.updatedAt, synced.current)) {
         synced.current = remote.updatedAt;
         replaceAll(remote.state, remote.updatedAt, id);
       } else {

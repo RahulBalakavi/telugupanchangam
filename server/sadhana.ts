@@ -9,6 +9,8 @@ import { SESSION_TTL_MS, createSession, fetchJwksCached, issueNonce, readSession
 
 const SITE = "https://mytelugupanchangam.space";
 const COOKIE = "sadhana_session";
+const BROWSER_COOKIE = "sadhana_browser";
+const BROWSER_TTL_MS = 365 * 24 * 60 * 60 * 1000;
 const STATE_TYPE = "application/vnd.sadhana+json";
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const DEVICE_ID = /^[A-Za-z0-9-]{16,64}$/;
@@ -210,13 +212,21 @@ export async function registerSadhana(app: Express, config: SadhanaConfig = sadh
     }
   }
 
-  app.get(`${base}/config`, (_req, res) => {
+  app.get(`${base}/config`, (req, res) => {
     res.setHeader("Cache-Control", "no-store");
+    let browserId = "";
+    if (enabled) {
+      browserId = readCookie(req, BROWSER_COOKIE) || "";
+      if (!/^[\w-]{24}$/.test(browserId)) {
+        browserId = newId();
+        res.cookie(BROWSER_COOKIE, browserId, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: BROWSER_TTL_MS });
+      }
+    }
     res.json({
       enabled,
       googleClientId: enabled ? config.googleClientId : "",
       appleServicesId: enabled ? config.appleServicesId : "",
-      nonce: enabled ? issueNonce(config.secret, config.now()) : "",
+      nonce: enabled ? issueNonce(config.secret, config.now(), browserId) : "",
     });
   });
 
@@ -265,7 +275,7 @@ export async function registerSadhana(app: Express, config: SadhanaConfig = sadh
     const audience = provider === "google" ? config.googleClientId : config.appleServicesId;
     try {
       if (!audience) throw new Error("Provider not configured");
-      const identity = await verifyIdToken(provider, parsed.data.idToken, { audiences: [audience], secret: config.secret, now: config.now(), fetchJwks: config.fetchJwks });
+      const identity = await verifyIdToken(provider, parsed.data.idToken, { audiences: [audience], secret: config.secret, now: config.now(), fetchJwks: config.fetchJwks, browserId: readCookie(req, BROWSER_COOKIE) || "" });
       const displayName = (identity.name || parsed.data.displayName || "Sadhaka").slice(0, 60);
       await db.insert(sadhanaUsers).values({ id: newId(), provider, subject: identity.subject, displayName }).onConflictDoNothing();
       const [user] = await db.select().from(sadhanaUsers).where(and(eq(sadhanaUsers.provider, provider), eq(sadhanaUsers.subject, identity.subject)));

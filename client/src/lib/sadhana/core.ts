@@ -444,3 +444,14 @@ export function buildShareText(activity: Activity, stats: ActivityStats, lang: L
   lines.push("— mytelugupanchangam.space");
   return lines.join("\n");
 }
+
+/**
+ * Decides, at sign-in or on return to the tab, whether the account's saved copy replaces this device's.
+ *
+ * A regimen built before signing in belongs to no account, so it never overwrites one the account already has.
+ */
+export function accountCopyWins(local: { updatedAt: number; ownerId?: string }, accountId: string, remoteUpdatedAt: number, lastSynced: number | null): boolean {
+  if (local.ownerId !== accountId) return true;
+  if (lastSynced !== null && remoteUpdatedAt !== lastSynced) return true;
+  return remoteUpdatedAt > local.updatedAt;
+}

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAccount } from "@/lib/sadhana/account";
-import { Chip, useLang } from "./parts";
+import { useLang } from "./parts";
 
 const GOOGLE_SCRIPT = "https://accounts.google.com/gsi/client";
 const APPLE_SCRIPT = "https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js";
@@ -39,9 +39,9 @@ function loadScript(src: string): Promise<void> {
 }
 
 /**
- * Welcomes a first-time visitor to Sadhana and asks them to sign in before anything is tracked.
+ * Offers the configured sign-in providers and says which data an account keeps.
  */
-export function SignIn() {
+export function SignInButtons() {
   const { lang, t } = useLang();
   const { config, signIn, refreshNonce } = useAccount();
   const googleButton = useRef<HTMLDivElement>(null);
@@ -102,32 +102,9 @@ export function SignIn() {
     }
   };
 
-  const points: [string, string][] = [
-    ["7 చిన్న ప్రశ్నలతో మీ దైవం, సమయం, లక్ష్యానికి తగిన సాధన క్రమం", "A regimen suggested for your devata, your time and your goal, from 7 short questions"],
-    ["రోజువారీ జపం, పారాయణ, స్తోత్రాలకు వరుసలు, సమయంతో కూడిన సాధన", "Streaks and timed sessions for your daily japa, parayana and stotras"],
-    ["మీ ప్రగతిని కుటుంబం, మిత్రులతో పంచుకునే లింక్", "A link to share your progress with family and friends"],
-  ];
-
   return (
-    <section className="cel-hero rounded-[18px] p-7 md:p-10 max-w-2xl mx-auto" data-testid="sadhana-sign-in">
-      <Chip size="h-14 w-14 text-2xl">🪔</Chip>
-      <div className="cel-eyebrow mt-5">{t("సాధన", "Sadhana")}</div>
-      <h2 className="cel-headline text-3xl md:text-4xl mt-2">{t("రోజూ నిలిచే సాధన", "A daily sadhana that lasts")}</h2>
-      <ul className="mt-4 space-y-2.5">
-        {points.map(point => (
-          <li key={point[1]} className="flex gap-3 text-muted-foreground">
-            <span className="text-primary flex-none">✦</span>
-            <span>{t(...point)}</span>
-          </li>
-        ))}
-      </ul>
-
-      <div className="cel-rule my-6" />
-      <p className="font-medium">{t("ప్రారంభించడానికి సైన్ ఇన్ చేయండి", "Sign in to begin")}</p>
-      <p className="text-sm text-muted-foreground mt-1">
-        {t("మీ సాధన మీ ఖాతాలో భద్రంగా ఉంటుంది, ఏ పరికరంలోనైనా కొనసాగించవచ్చు.", "Your sadhana is kept safe in your account and follows you to any device.")}
-      </p>
-      <div className={`flex flex-col items-start gap-3 mt-4 ${busy ? "opacity-50 pointer-events-none" : ""}`}>
+    <div data-testid="sadhana-sign-in">
+      <div className={`flex flex-col items-start gap-3 ${busy ? "opacity-50 pointer-events-none" : ""}`}>
         {config?.googleClientId && <div ref={googleButton} className="min-h-[44px]" data-testid="button-google-sign-in" />}
         {config?.appleServicesId && (
           <Button onClick={withApple} className="min-h-11 w-[300px] max-w-full rounded-full bg-black text-white border-black hover:bg-black" data-testid="button-apple-sign-in">
@@ -143,6 +120,6 @@ export function SignIn() {
           "We store only your name, your practice log and, if you set one, your reminder time. Your answers to the questions never leave this device. You can delete your account at any time.",
         )}
       </p>
-    </section>
+    </div>
   );
 }

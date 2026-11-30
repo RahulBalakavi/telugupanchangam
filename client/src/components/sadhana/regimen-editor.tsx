@@ -28,7 +28,7 @@ function targetLabel(item: RegimenItem, lang: Lang): string {
 /**
  * Shows a regimen as an editable list: the one suggested from the questionnaire, or the one in use.
  */
-export function RegimenEditor({ suggested, startAdding, onClose }: { suggested: boolean; startAdding: boolean; onClose: () => void }) {
+export function RegimenEditor({ suggested, startAdding, onClose, saveLabel }: { suggested: boolean; startAdding: boolean; onClose: () => void; saveLabel?: string }) {
   const { lang, t } = useLang();
   const { activities, profile, applyRegimen } = useSadhana();
   const [suggestedCount] = useState(() => (suggested ? buildRegimen(profile || {}).length : 0));
@@ -88,7 +88,7 @@ export function RegimenEditor({ suggested, startAdding, onClose }: { suggested: 
       testId="sadhana-regimen"
       footer={
         <Button className="w-full min-h-12 text-base" onClick={save} disabled={items.length === 0} data-testid="button-save-regimen">
-          {suggested ? t("ఈ క్రమంతో ప్రారంభించు", "Start this regimen") : t("మార్పులు భద్రపరచు", "Save changes")}
+          {saveLabel || (suggested ? t("ఈ క్రమంతో ప్రారంభించు", "Start this regimen") : t("మార్పులు భద్రపరచు", "Save changes"))}
         </Button>
       }
     >

@@ -51,6 +51,7 @@ test("sadhana accounts: sign-in checks, sync, share links, stale streaks and del
   await once(server, "listening");
   const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   let cookie = "";
+  let browser = "";
 
   /**
    * Calls the API with the session cookie, as the browser would.
@@ -58,14 +59,19 @@ test("sadhana accounts: sign-in checks, sync, share links, stale streaks and del
   const call = (method: string, path: string, body?: unknown, headers: Record<string, string> = {}) =>
     fetch(`${origin}/api/sadhana${path}`, {
       method,
-      headers: { ...(body === undefined ? {} : { "Content-Type": "application/json" }), ...(cookie ? { Cookie: cookie } : {}), ...headers },
+      headers: { ...(body === undefined ? {} : { "Content-Type": "application/json" }), ...(cookie || browser ? { Cookie: [cookie, browser].filter(Boolean).join("; ") } : {}), ...headers },
       body: body === undefined ? undefined : typeof body === "string" ? body : JSON.stringify(body),
     });
 
   /**
    * Fetches a fresh server-issued nonce.
    */
-  const nonce = async () => (await (await call("GET", "/config")).json()).nonce as string;
+  const nonce = async () => {
+    const response = await call("GET", "/config");
+    const issued = response.headers.get("set-cookie");
+    if (issued) browser = issued.split(";")[0];
+    return (await response.json()).nonce as string;
+  };
 
   /**
    * Attempts a sign-in with the given token claims and returns the HTTP status.
@@ -83,6 +89,14 @@ test("sadhana accounts: sign-in checks, sync, share links, stale streaks and del
     const oldNonce = await nonce();
     clock += 11 * 60 * 1000;
     assert.equal((await signIn({ nonce: oldNonce })).status, 401, "nonce older than ten minutes");
+
+    const mine = browser;
+    const stolen = await nonce();
+    browser = "sadhana_browser=AAAAAAAAAAAAAAAAAAAAAAAA";
+    assert.equal((await call("POST", "/auth/session", { provider: "google", idToken: idToken({ nonce: stolen }, privateKey) })).status, 401, "nonce issued to another browser");
+    browser = "";
+    assert.equal((await call("POST", "/auth/session", { provider: "google", idToken: idToken({ nonce: stolen }, privateKey) })).status, 401, "no browser cookie");
+    browser = mine;
 
     const signedIn = await signIn({});
     assert.equal(signedIn.status, 200);
