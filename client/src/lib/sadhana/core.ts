@@ -459,6 +459,25 @@ export function singular(unit: string): string {
   return unit.replace(/s$/, "");
 }
 
+const SINGULAR_TE: Record<string, string> = {
+  "జపాలు": "జపం",
+  "అధ్యాయాలు": "అధ్యాయం",
+  "సర్గలు": "సర్గ",
+  "స్కంధాలు": "స్కంధం",
+  "మంత్రాలు": "మంత్రం",
+  "వల్లులు": "వల్లి",
+  "సార్లు": "సారి",
+  "పేజీలు": "పేజీ",
+};
+
+/**
+ * Returns a unit's label worded for an amount, singular when the amount is one, such as "1 chapter".
+ */
+export function unitLabel(unit: Bilingual, amount: number, lang: Lang): string {
+  if (amount !== 1) return unit[lang];
+  return lang === "te" ? SINGULAR_TE[unit.te] || unit.te : singular(unit.en);
+}
+
 /**
  * Returns the catalog item suited to the given day's tithi or weekday, if any.
  */
@@ -496,7 +515,7 @@ export function buildShareText(activity: Activity, stats: ActivityStats, lang: L
   lines.push(te ? `🔥 ${stats.streak} రోజుల వరుస` : `🔥 ${stats.streak}-day streak`);
   if (activity.kind !== "check") {
     const goal = activity.totalTarget ? ` / ${formatCount(activity.totalTarget)}` : "";
-    lines.push(`📿 ${formatCount(stats.total)}${goal} ${activity.unit[lang]}`);
+    lines.push(`📿 ${formatCount(stats.total)}${goal} ${unitLabel(activity.unit, activity.totalTarget || stats.total, lang)}`);
   } else {
     lines.push(te ? `📿 ${stats.activeDays} రోజులు పూర్తి` : `📿 ${stats.activeDays} days completed`);
   }

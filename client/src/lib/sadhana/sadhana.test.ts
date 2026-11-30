@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Activity, CATALOG, accountCopyWins, dayCompletion, getStats, regimenStreak, regimenValidThrough, streakValidThrough, withTarget, customPractice, estimateMinutes, isMetOn, readStep, tracksDaily, unitFields, unitOptions, MALA } from "./core";
+import { Activity, CATALOG, accountCopyWins, dayCompletion, getStats, regimenStreak, regimenValidThrough, streakValidThrough, withTarget, customPractice, estimateMinutes, isMetOn, readStep, tracksDaily, unitFields, unitLabel, unitOptions, MALA } from "./core";
 import { DEITIES, GOALS, buildRegimen, regimenMinutes } from "./regimen";
 import { existsSync } from "node:fs";
 import { resumePage, textFor } from "./texts";
@@ -150,4 +150,12 @@ test("a practice the user names keeps the name in both languages and has no cata
   assert.equal(book.unit.en, "chapters");
   assert.equal(book.totalTarget, undefined);
   assert.equal(customPractice("check", "x".repeat(200)).name.en.length, 80);
+});
+
+test("a unit is worded in the singular only for an amount of one", () => {
+  const skandhas = { en: "skandhas", te: "స్కంధాలు" };
+  assert.equal(unitLabel(skandhas, 1, "en"), "skandha");
+  assert.equal(unitLabel(skandhas, 1, "te"), "స్కంధం");
+  assert.equal(unitLabel(skandhas, 4, "en"), "skandhas");
+  assert.equal(unitLabel(skandhas, 0, "te"), "స్కంధాలు");
 });

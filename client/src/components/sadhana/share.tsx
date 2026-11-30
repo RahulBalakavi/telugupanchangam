@@ -5,7 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { buildSummary, useAccount, type ActivitySummary } from "@/lib/sadhana/account";
-import { Lang, buildShareText, formatCount, getStats } from "@/lib/sadhana/core";
+import { Lang, buildShareText, formatCount, getStats, unitLabel } from "@/lib/sadhana/core";
 import { useSadhana } from "@/lib/sadhana/store";
 import { Overlay } from "./logger";
 import { Diya, useLang } from "./parts";
@@ -17,7 +17,7 @@ export function progressLabel(item: ActivitySummary, lang: Lang): string {
   if (item.kind === "check") return lang === "te" ? `${item.activeDays} రోజులు పూర్తి` : `${item.activeDays} ${item.activeDays === 1 ? "day" : "days"} done`;
   const goal = item.totalTarget ? ` / ${formatCount(item.totalTarget)}` : "";
   const percent = item.percent !== null ? ` · ${item.percent}%` : "";
-  return `${formatCount(item.total)}${goal} ${item.unit[lang]}${percent}`;
+  return `${formatCount(item.total)}${goal} ${unitLabel(item.unit, item.totalTarget || item.total, lang)}${percent}`;
 }
 
 /**

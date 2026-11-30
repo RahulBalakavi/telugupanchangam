@@ -3,7 +3,7 @@ import { ChevronRight, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useLanguage } from "@/hooks/use-language";
-import { Activity, ActivityKind, Lang, MALA, WEEKDAYS, formatCount, getStats, singular, UnitOption, readStep, tracksDaily, unitOptions } from "@/lib/sadhana/core";
+import { Activity, ActivityKind, Lang, MALA, WEEKDAYS, formatCount, getStats, singular, UnitOption, readStep, tracksDaily, unitLabel, unitOptions } from "@/lib/sadhana/core";
 import { useSadhana } from "@/lib/sadhana/store";
 
 export const KIND_EMOJI: Record<ActivityKind, string> = { count: "📿", text: "📖", check: "🪔" };
@@ -192,9 +192,9 @@ export function PracticeRow({ activity, resting = false, onOpen }: { activity: A
       : activity.kind === "check"
         ? stats.doneToday ? t("ఈరోజు పూర్తయింది", "Done today") : t("ఈరోజు ఇంకా కాలేదు", "Not yet today")
         : finished
-          ? `${t("పూర్తయింది", "Completed")} · ${formatCount(stats.total)} ${activity.unit[lang]}`
+          ? `${t("పూర్తయింది", "Completed")} · ${formatCount(stats.total)} ${unitLabel(activity.unit, stats.total, lang)}`
           : daily
-            ? `${formatCount(stats.today)} / ${formatCount(target)} ${activity.unit[lang]} ${t("ఈరోజు", "today")}`
+            ? `${formatCount(stats.today)} / ${formatCount(target)} ${unitLabel(activity.unit, target, lang)} ${t("ఈరోజు", "today")}`
             : lang === "te"
               ? `${formatCount(stats.total)} / ${formatCount(activity.totalTarget || 0)} ${activity.unit.te}`
               : `Next: ${singular(activity.unit.en)} ${stats.total + 1} of ${activity.totalTarget}`;

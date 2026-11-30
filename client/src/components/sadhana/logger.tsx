@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Check, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Activity, MALA, formatCount, formatDateKey, getStats, singular, readStep } from "@/lib/sadhana/core";
+import { Activity, MALA, formatCount, formatDateKey, getStats, singular, readStep, unitLabel } from "@/lib/sadhana/core";
 import { useSadhana } from "@/lib/sadhana/store";
 import { Diya, MalaRing, useLang } from "./parts";
 
@@ -111,12 +111,12 @@ export function Logger({ activity, day }: { activity: Activity; day: string }) {
       <div className="rounded-xl border border-card-border bg-card p-5 space-y-4">
         <div className="flex items-baseline gap-2">
           <span className="font-display text-4xl font-semibold tabular-nums" data-testid="text-read-total">{formatCount(stats.total)}</span>
-          <span className="flex-1 text-muted-foreground">{goal > 0 ? `/ ${formatCount(goal)} ${unit}` : `${unit} ${t("చదివారు", "read so far")}`}</span>
+          <span className="flex-1 text-muted-foreground">{goal > 0 ? `/ ${formatCount(goal)} ${unitLabel(activity.unit, goal, lang)}` : `${unit} ${t("చదివారు", "read so far")}`}</span>
           {goal > 0 && <span className="font-semibold text-primary">{stats.percent ?? 0}%</span>}
         </div>
         {(target > 1 || goal === 0) && (
           <p className={`text-sm font-medium ${met ? "text-primary" : "text-muted-foreground"}`} data-testid="text-read-today">
-            {lang === "te" ? `ఈ రోజు: ${formatCount(amount)} / ${formatCount(target)} ${unit}` : `${formatCount(amount)} of ${formatCount(target)} ${unit} for this day`}
+            {lang === "te" ? `ఈ రోజు: ${formatCount(amount)} / ${formatCount(target)} ${unitLabel(activity.unit, target, lang)}` : `${formatCount(amount)} of ${formatCount(target)} ${unitLabel(activity.unit, target, lang)} for this day`}
           </p>
         )}
         {goal === 0 ? null : goal <= 120 ? (
@@ -148,7 +148,7 @@ export function Logger({ activity, day }: { activity: Activity; day: string }) {
               {step > 1
                 ? lang === "te" ? `${step} ${unit} చదివాను` : `Read ${step} ${unit}`
                 : target > 1 || goal === 0
-                  ? lang === "te" ? `మరో 1 ${unit} చదివాను` : `Read 1 more ${singular(activity.unit.en)}`
+                  ? lang === "te" ? `మరో 1 ${unitLabel(activity.unit, 1, lang)} చదివాను` : `Read 1 more ${singular(activity.unit.en)}`
                   : lang === "te" ? `చదివాను · ${stats.total + 1} / ${goal}` : `Finished ${singular(activity.unit.en)} ${stats.total + 1}`}
             </Button>
             {step > 1 && (

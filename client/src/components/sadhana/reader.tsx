@@ -3,7 +3,7 @@ import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 import { BookOpen, Check, ChevronLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Activity } from "@/lib/sadhana/core";
-import { getStats, readStep } from "@/lib/sadhana/core";
+import { getStats, readStep, unitLabel } from "@/lib/sadhana/core";
 import { useSadhana } from "@/lib/sadhana/store";
 import { resumePage, textFor } from "@/lib/sadhana/texts";
 import { useLang } from "./parts";
@@ -213,7 +213,7 @@ export function Reader({ activity, onClose }: { activity: Activity; onClose: () 
               {activity.kind === "text"
                 ? step > 1 || !activity.totalTarget
                   ? lang === "te" ? `${step} ${unit} చదివాను` : `Read ${step} ${unit.toLowerCase()}`
-                  : lang === "te" ? `${unit} ${stats.total + 1} చదివాను` : `Finished ${unit.toLowerCase()} ${stats.total + 1}`
+                  : lang === "te" ? `${unitLabel(activity.unit, 1, lang)} ${stats.total + 1} చదివాను` : `Finished ${unitLabel(activity.unit, 1, lang)} ${stats.total + 1}`
                 : t("పఠనం పూర్తయింది", "Mark as done today")}
             </Button>
           </div>

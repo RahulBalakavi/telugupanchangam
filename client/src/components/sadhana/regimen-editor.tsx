@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp, ChevronLeft, ChevronUp, Minus, Pencil, Plus, Trash2
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { ActivityKind, CATALOG, CatalogItem, Lang, MALA, MAX_NAME, customPractice, estimateMinutes, unitFields } from "@/lib/sadhana/core";
+import { ActivityKind, CATALOG, CatalogItem, Lang, MALA, MAX_NAME, customPractice, estimateMinutes, unitFields, unitLabel } from "@/lib/sadhana/core";
 import { DEFAULT_MINUTES, RegimenItem, buildRegimen, regimenMinutes } from "@/lib/sadhana/regimen";
 import { useSadhana } from "@/lib/sadhana/store";
 import { Overlay } from "./logger";
@@ -16,14 +16,14 @@ const KINDS: { kind: ActivityKind; label: [string, string] }[] = [
 ];
 
 /**
- * Words a practice's target, such as "2 malas" or "1 chapters"; a daily practice has none.
+ * Words a practice's target, such as "2 malas" or "1 chapter"; a daily practice has none.
  */
 function targetLabel(item: RegimenItem, lang: Lang): string {
   if (item.kind === "count") {
     const malas = item.dailyTarget / MALA;
     return lang === "te" ? `${malas} ${malas === 1 ? "మాల" : "మాలలు"}` : `${malas} ${malas === 1 ? "mala" : "malas"}`;
   }
-  return item.kind === "text" ? `${item.dailyTarget} ${item.unit[lang]}` : "";
+  return item.kind === "text" ? `${item.dailyTarget} ${unitLabel(item.unit, item.dailyTarget, lang)}` : "";
 }
 
 /**

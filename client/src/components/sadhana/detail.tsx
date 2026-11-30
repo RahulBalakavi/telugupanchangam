@@ -3,7 +3,7 @@ import { ChevronLeft, Minus, Plus, Share2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { MALA, WEEKDAYS, addDays, formatCount, formatDateKey, getStats, isScheduledOn, targetOn, weekdayOf, UnitOption } from "@/lib/sadhana/core";
+import { MALA, WEEKDAYS, addDays, formatCount, formatDateKey, getStats, isScheduledOn, targetOn, weekdayOf, UnitOption, unitLabel } from "@/lib/sadhana/core";
 import { useSadhana } from "@/lib/sadhana/store";
 import { Logger, Overlay } from "./logger";
 import { DayPicker, Diya, UnitPicker, useLang } from "./parts";
@@ -161,7 +161,7 @@ export function Detail({ id, onClose, onShare }: { id: string; onClose: () => vo
             <div className="flex items-center gap-3 p-4">
               <span className="flex-1 font-medium">{t("రోజువారీ లక్ష్యం", "Daily target")}</span>
               <Button variant="secondary" size="icon" className="h-11 w-11" onClick={() => updateActivity(activity.id, { dailyTarget: Math.max(step, activity.dailyTarget - step) })} aria-label={t("తగ్గించు", "Decrease daily target")}><Minus /></Button>
-              <span className="min-w-[4rem] text-center font-medium tabular-nums" data-testid="text-daily-target">{activity.kind === "count" ? `${activity.dailyTarget / MALA} ${t("మాల", "mala")}` : `${activity.dailyTarget} ${activity.unit[lang]}`}</span>
+              <span className="min-w-[4rem] text-center font-medium tabular-nums" data-testid="text-daily-target">{activity.kind === "count" ? `${activity.dailyTarget / MALA} ${t("మాల", "mala")}` : `${activity.dailyTarget} ${unitLabel(activity.unit, activity.dailyTarget, lang)}`}</span>
               <Button variant="secondary" size="icon" className="h-11 w-11" onClick={() => updateActivity(activity.id, { dailyTarget: activity.dailyTarget + step })} aria-label={t("పెంచు", "Increase daily target")}><Plus /></Button>
             </div>
           )}
