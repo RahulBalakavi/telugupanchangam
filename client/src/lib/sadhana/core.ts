@@ -93,6 +93,23 @@ const UNIT_SKANDHA: Bilingual = { en: "skandhas", te: "స్కంధాలు"
 const UNIT_MANTRA: Bilingual = { en: "mantras", te: "మంత్రాలు" };
 const UNIT_VALLI: Bilingual = { en: "vallis", te: "వల్లులు" };
 const UNIT_TIMES: Bilingual = { en: "times", te: "సార్లు" };
+const UNIT_PAGE: Bilingual = { en: "pages", te: "పేజీలు" };
+
+export interface UnitOption {
+  unit: Bilingual;
+  dailyTarget: number;
+  minutes: number;
+  totalTarget?: number;
+}
+
+const PAGES: UnitOption = { unit: UNIT_PAGE, dailyTarget: 4, minutes: 3 };
+const CHAPTERS: UnitOption = { unit: UNIT_CHAPTER, dailyTarget: 1, minutes: 15 };
+
+const EXTRA_UNITS: Record<string, UnitOption[]> = {
+  bhagavatam: [{ unit: UNIT_CHAPTER, dailyTarget: 1, minutes: 12 }],
+};
+
+export const MAX_NAME = 80;
 
 export const UNITS: Record<ActivityKind, Bilingual> = {
   count: UNIT_COUNT,
@@ -170,6 +187,49 @@ export const CATALOG: CatalogItem[] = [
 ];
 
 const DEFAULT_MINUTES: Record<ActivityKind, number> = { count: 6, text: 15, check: 10 };
+
+/**
+ * Lists the units a text can be read in: pages, then the text's own divisions; other practices have none.
+ *
+ * Pages carry no total, because a page count depends on the edition.
+ */
+export function unitOptions(activity: Pick<Activity, "kind" | "catalogId">): UnitOption[] {
+  if (activity.kind !== "text") return [];
+  const item = CATALOG.find(c => c.id === activity.catalogId);
+  if (!item) return [PAGES, CHAPTERS];
+  return [PAGES, ...(EXTRA_UNITS[item.id] || []), { unit: item.unit, dailyTarget: 1, minutes: item.minutes, totalTarget: item.totalTarget }];
+}
+
+/**
+ * Returns the fields that change when a text is read in a different unit.
+ */
+export function unitFields(option: UnitOption): Pick<Activity, "unit" | "dailyTarget" | "minutes" | "totalTarget" | "targetLog"> {
+  return { unit: option.unit, dailyTarget: option.dailyTarget, minutes: option.minutes, totalTarget: option.totalTarget, targetLog: undefined };
+}
+
+/**
+ * Builds a practice the user named themselves, with the default target for its kind.
+ */
+export function customPractice(kind: ActivityKind, name: string): NewActivity {
+  const label = name.trim().slice(0, MAX_NAME);
+  const base = { kind, name: { en: label, te: label } };
+  if (kind === "text") return { ...base, ...unitFields(CHAPTERS) };
+  return { ...base, unit: UNITS[kind], dailyTarget: kind === "count" ? MALA : 1 };
+}
+
+/**
+ * Returns how much one tap should log for a text: what is left of the day's target, and at least one.
+ */
+export function readStep(activity: Pick<Activity, "dailyTarget">, loggedToday: number): number {
+  return Math.max(1, Math.max(1, activity.dailyTarget) - loggedToday);
+}
+
+/**
+ * Reports whether a text is tracked by the day's amount rather than by its place in the book.
+ */
+export function tracksDaily(activity: Pick<Activity, "dailyTarget" | "totalTarget">): boolean {
+  return activity.dailyTarget > 1 || !activity.totalTarget;
+}
 
 const TITHI_SUGGESTIONS: Record<string, string> = {
   Ekadashi: "vishnu-sahasranamam",

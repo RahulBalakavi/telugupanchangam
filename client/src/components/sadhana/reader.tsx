@@ -3,7 +3,7 @@ import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 import { BookOpen, Check, ChevronLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Activity } from "@/lib/sadhana/core";
-import { getStats } from "@/lib/sadhana/core";
+import { getStats, readStep } from "@/lib/sadhana/core";
 import { useSadhana } from "@/lib/sadhana/store";
 import { resumePage, textFor } from "@/lib/sadhana/texts";
 import { useLang } from "./parts";
@@ -164,6 +164,7 @@ export function Reader({ activity, onClose }: { activity: Activity; onClose: () 
 
   const unread = activity.kind === "text" ? stats.remaining !== 0 : !stats.doneToday;
   const unit = activity.unit[lang];
+  const step = readStep(activity, stats.today);
 
   return (
     <div className="fixed inset-0 z-[70] bg-background flex flex-col" data-testid="sadhana-reader">
@@ -207,10 +208,12 @@ export function Reader({ activity, onClose }: { activity: Activity; onClose: () 
       {pdf && unread && (
         <div className="border-t bg-background">
           <div className="max-w-3xl mx-auto w-full px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-            <Button className="w-full min-h-12 text-base" onClick={() => logAmount(activity.id, 1)} data-testid="button-reader-finish">
+            <Button className="w-full min-h-12 text-base" onClick={() => logAmount(activity.id, activity.kind === "text" ? step : 1)} data-testid="button-reader-finish">
               <Check />
               {activity.kind === "text"
-                ? lang === "te" ? `${unit} ${stats.total + 1} చదివాను` : `Finished ${unit.toLowerCase()} ${stats.total + 1}`
+                ? step > 1 || !activity.totalTarget
+                  ? lang === "te" ? `${step} ${unit} చదివాను` : `Read ${step} ${unit.toLowerCase()}`
+                  : lang === "te" ? `${unit} ${stats.total + 1} చదివాను` : `Finished ${unit.toLowerCase()} ${stats.total + 1}`
                 : t("పఠనం పూర్తయింది", "Mark as done today")}
             </Button>
           </div>

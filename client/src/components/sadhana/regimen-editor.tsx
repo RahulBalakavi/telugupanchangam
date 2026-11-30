@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronUp, Minus, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { ActivityKind, CATALOG, CatalogItem, Lang, MALA, estimateMinutes } from "@/lib/sadhana/core";
+import { ActivityKind, CATALOG, CatalogItem, Lang, MALA, MAX_NAME, customPractice, estimateMinutes, unitFields } from "@/lib/sadhana/core";
 import { DEFAULT_MINUTES, RegimenItem, buildRegimen, regimenMinutes } from "@/lib/sadhana/regimen";
 import { useSadhana } from "@/lib/sadhana/store";
 import { Overlay } from "./logger";
-import { Chip, DayPicker, KIND_EMOJI, daysLabel, useLang } from "./parts";
+import { Chip, DayPicker, KIND_EMOJI, UnitPicker, daysLabel, useLang } from "./parts";
 
 const KINDS: { kind: ActivityKind; label: [string, string] }[] = [
   { kind: "count", label: ["జపం", "Japa"] },
@@ -30,7 +31,7 @@ function targetLabel(item: RegimenItem, lang: Lang): string {
  */
 export function RegimenEditor({ suggested, startAdding, onClose, saveLabel }: { suggested: boolean; startAdding: boolean; onClose: () => void; saveLabel?: string }) {
   const { lang, t } = useLang();
-  const { activities, profile, applyRegimen } = useSadhana();
+  const { activities, entries, profile, applyRegimen } = useSadhana();
   const [suggestedCount] = useState(() => (suggested ? buildRegimen(profile || {}).length : 0));
   const [items, setItems] = useState<RegimenItem[]>(() => {
     const current: RegimenItem[] = activities.map(({ id, createdOn, ...rest }) => ({ ...rest, activityId: id }));
@@ -41,12 +42,17 @@ export function RegimenEditor({ suggested, startAdding, onClose, saveLabel }: { 
   const [open, setOpen] = useState<number | null>(null);
   const [adding, setAdding] = useState(startAdding);
   const [kind, setKind] = useState<ActivityKind>("count");
+  const [ownName, setOwnName] = useState("");
 
   const budget = profile?.minutes || DEFAULT_MINUTES;
   const minutes = regimenMinutes(items);
   const available = CATALOG.filter(c => c.kind === kind && !items.some(item => item.catalogId === c.id));
   const removed = activities.filter(a => !items.some(item => item.activityId === a.id));
   const over = minutes.daily > budget * 1.15;
+  const restarted = items.filter(item => {
+    const before = activities.find(a => a.id === item.activityId);
+    return !!before && before.unit.en !== item.unit.en && Object.keys(entries[before.id] || {}).length > 0;
+  });
 
   /**
    * Changes one practice in the draft.
@@ -74,11 +80,22 @@ export function RegimenEditor({ suggested, startAdding, onClose, saveLabel }: { 
   };
 
   /**
-   * Saves the draft, first confirming when that deletes the history of removed practices.
+   * Appends a practice the user named themselves, of the kind whose tab is open.
+   */
+  const addOwn = () => {
+    if (!ownName.trim()) return;
+    setItems([...items, customPractice(kind, ownName)]);
+    setOwnName("");
+  };
+
+  /**
+   * Saves the draft, first confirming when that deletes the history of removed practices or restarts a text whose unit changed.
    */
   const save = () => {
     const warning = t("తీసివేసిన సాధనల చరిత్ర పోతుంది. అయినా భద్రపరచాలా?", "Practices you removed will lose their history. Save anyway?");
+    const restart = t("యూనిట్ మార్చిన పారాయణల ప్రగతి మళ్ళీ మొదలవుతుంది. అయినా భద్రపరచాలా?", "Readings whose unit you changed will restart their progress. Save anyway?");
     if (removed.length > 0 && !window.confirm(warning)) return;
+    if (restarted.length > 0 && !window.confirm(restart)) return;
     applyRegimen(items);
     onClose();
   };
@@ -141,6 +158,12 @@ export function RegimenEditor({ suggested, startAdding, onClose, saveLabel }: { 
                 </button>
                 {expanded && (
                   <div className="border-t p-4 space-y-4">
+                    {item.kind === "text" && (
+                      <div className="space-y-2">
+                        <span className="cel-metric-k">{t("దేనిలో లెక్కించాలి", "Count in")}</span>
+                        <UnitPicker activity={item} onChange={option => patch(index, unitFields(option))} />
+                      </div>
+                    )}
                     {item.kind !== "check" && (
                       <div className="flex items-center justify-between gap-3">
                         <span className="cel-metric-k">{t("రోజువారీ లక్ష్యం", "Daily target")}</span>
@@ -199,6 +222,20 @@ export function RegimenEditor({ suggested, startAdding, onClose, saveLabel }: { 
               </button>
             ))}
           </div>
+          <form className="flex gap-2" onSubmit={event => { event.preventDefault(); addOwn(); }} data-testid="form-own-practice">
+            <Input
+              value={ownName}
+              onChange={event => setOwnName(event.target.value)}
+              maxLength={MAX_NAME}
+              placeholder={t("మీ సొంత సాధన పేరు", "Name your own practice")}
+              aria-label={t("మీ సొంత సాధన పేరు", "Name your own practice")}
+              className="h-11 flex-1"
+              data-testid="input-own-practice"
+            />
+            <Button type="submit" className="min-h-11" disabled={!ownName.trim()} data-testid="button-add-own">
+              <Plus /> {t("జోడించు", "Add")}
+            </Button>
+          </form>
           {available.map(catalogItem => (
             <button key={catalogItem.id} type="button" onClick={() => add(catalogItem)} className="w-full text-left" data-testid={`catalog-${catalogItem.id}`}>
               <Card className="hover-elevate">

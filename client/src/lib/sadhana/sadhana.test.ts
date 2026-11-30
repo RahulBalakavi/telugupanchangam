@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Activity, CATALOG, accountCopyWins, dayCompletion, getStats, regimenStreak, regimenValidThrough, streakValidThrough, withTarget } from "./core";
+import { Activity, CATALOG, accountCopyWins, dayCompletion, getStats, regimenStreak, regimenValidThrough, streakValidThrough, withTarget, customPractice, estimateMinutes, isMetOn, readStep, tracksDaily, unitFields, unitOptions, MALA } from "./core";
 import { DEITIES, GOALS, buildRegimen, regimenMinutes } from "./regimen";
 import { existsSync } from "node:fs";
 import { resumePage, textFor } from "./texts";
@@ -112,4 +112,42 @@ test("a regimen built before signing in never replaces one the account already h
   assert.equal(accountCopyWins({ updatedAt: 900, ownerId: "u1" }, "u1", 950, null), true);
   assert.equal(accountCopyWins({ updatedAt: 900, ownerId: "u1" }, "u1", 100, 100), false);
   assert.equal(accountCopyWins({ updatedAt: 900, ownerId: "u1" }, "u1", 120, 100), true);
+});
+
+test("a text can be read in pages, chapters or its own divisions", () => {
+  const options = unitOptions({ kind: "text", catalogId: "bhagavatam" });
+  assert.deepEqual(options.map(o => o.unit.en), ["pages", "chapters", "skandhas"]);
+  assert.equal(options[2].totalTarget, 12);
+  assert.equal(options[0].totalTarget, undefined);
+  assert.deepEqual(unitOptions({ kind: "text", catalogId: "bhagavad-gita" }).map(o => o.unit.en), ["pages", "chapters"]);
+  assert.deepEqual(unitOptions({ kind: "text" }).map(o => o.unit.en), ["pages", "chapters"]);
+  assert.deepEqual(unitOptions({ kind: "count", catalogId: "gayatri" }), []);
+});
+
+test("four pages a day is met at four pages, with no total needed", () => {
+  const pages: Activity = { id: "b", kind: "text", name: { en: "Srimad Bhagavatam", te: "శ్రీమద్భాగవతం" }, catalogId: "bhagavatam", createdOn: "2026-11-01", ...unitFields(unitOptions({ kind: "text", catalogId: "bhagavatam" })[0]) };
+  assert.equal(pages.dailyTarget, 4);
+  assert.equal(estimateMinutes(pages), 12);
+  assert.equal(tracksDaily(pages), true);
+  assert.equal(readStep(pages, 0), 4);
+  assert.equal(readStep(pages, 3), 1);
+  assert.equal(readStep(pages, 9), 1);
+  const days = { "2026-11-01": 4, "2026-11-02": 3 };
+  assert.equal(isMetOn(pages, days, "2026-11-01"), true);
+  assert.equal(isMetOn(pages, days, "2026-11-02"), false);
+  const stats = getStats(pages, days, "2026-11-02");
+  assert.equal(stats.total, 7);
+  assert.equal(stats.percent, null);
+  assert.equal(stats.remaining, null);
+});
+
+test("a practice the user names keeps the name in both languages and has no catalog entry", () => {
+  const japa = customPractice("count", "  Om Dum Durgayai Namaha  ");
+  assert.deepEqual(japa.name, { en: "Om Dum Durgayai Namaha", te: "Om Dum Durgayai Namaha" });
+  assert.equal(japa.dailyTarget, MALA);
+  assert.equal(japa.catalogId, undefined);
+  const book = customPractice("text", "Sai Satcharitra");
+  assert.equal(book.unit.en, "chapters");
+  assert.equal(book.totalTarget, undefined);
+  assert.equal(customPractice("check", "x".repeat(200)).name.en.length, 80);
 });

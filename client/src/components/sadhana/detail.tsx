@@ -3,10 +3,10 @@ import { ChevronLeft, Minus, Plus, Share2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { MALA, WEEKDAYS, addDays, formatCount, formatDateKey, getStats, isScheduledOn, targetOn, weekdayOf } from "@/lib/sadhana/core";
+import { MALA, WEEKDAYS, addDays, formatCount, formatDateKey, getStats, isScheduledOn, targetOn, weekdayOf, UnitOption } from "@/lib/sadhana/core";
 import { useSadhana } from "@/lib/sadhana/store";
 import { Logger, Overlay } from "./logger";
-import { DayPicker, Diya, useLang } from "./parts";
+import { DayPicker, Diya, UnitPicker, useLang } from "./parts";
 import { ReadButton } from "./reader";
 import { Resources } from "./resources";
 
@@ -17,7 +17,7 @@ const CALENDAR_DAYS = 35;
  */
 export function Detail({ id, onClose, onShare }: { id: string; onClose: () => void; onShare: (id: string) => void }) {
   const { lang, t } = useLang();
-  const { activities, entries, today, updateActivity, removeActivity } = useSadhana();
+  const { activities, entries, today, updateActivity, removeActivity, setUnit } = useSadhana();
   const [picked, setPicked] = useState<string | null>(null);
   const [totalText, setTotalText] = useState<string | null>(null);
   const activity = activities.find(a => a.id === id);
@@ -56,8 +56,18 @@ export function Detail({ id, onClose, onShare }: { id: string; onClose: () => vo
     if (totalText === null) return;
     const parsed = parseInt(totalText.replace(/[^0-9]/g, ""), 10);
     if (parsed > 0) updateActivity(activity.id, { totalTarget: parsed });
-    else if (activity.kind === "count") updateActivity(activity.id, { totalTarget: undefined });
+    else updateActivity(activity.id, { totalTarget: undefined });
     setTotalText(null);
+  };
+
+  /**
+   * Switches the unit the text is read in, confirming first when that clears what has been logged.
+   */
+  const changeUnit = (option: UnitOption) => {
+    const warning = t("యూనిట్ మారిస్తే ఈ పారాయణ ప్రగతి మళ్ళీ మొదలవుతుంది. మార్చాలా?", "Changing the unit restarts this reading's progress. Change it?");
+    if (stats.total > 0 && !window.confirm(warning)) return;
+    setTotalText(null);
+    setUnit(activity.id, option);
   };
 
   const figures = [
@@ -141,11 +151,17 @@ export function Detail({ id, onClose, onShare }: { id: string; onClose: () => vo
 
       <Card className="mt-4">
         <CardContent className="p-0 divide-y">
+          {activity.kind === "text" && (
+            <div className="p-4 space-y-2">
+              <span className="font-medium">{t("దేనిలో లెక్కించాలి", "Count in")}</span>
+              <UnitPicker activity={activity} onChange={changeUnit} />
+            </div>
+          )}
           {activity.kind !== "check" && (
             <div className="flex items-center gap-3 p-4">
               <span className="flex-1 font-medium">{t("రోజువారీ లక్ష్యం", "Daily target")}</span>
               <Button variant="secondary" size="icon" className="h-11 w-11" onClick={() => updateActivity(activity.id, { dailyTarget: Math.max(step, activity.dailyTarget - step) })} aria-label={t("తగ్గించు", "Decrease daily target")}><Minus /></Button>
-              <span className="min-w-[4rem] text-center font-medium tabular-nums">{activity.kind === "count" ? `${activity.dailyTarget / MALA} ${t("మాల", "mala")}` : activity.dailyTarget}</span>
+              <span className="min-w-[4rem] text-center font-medium tabular-nums" data-testid="text-daily-target">{activity.kind === "count" ? `${activity.dailyTarget / MALA} ${t("మాల", "mala")}` : `${activity.dailyTarget} ${activity.unit[lang]}`}</span>
               <Button variant="secondary" size="icon" className="h-11 w-11" onClick={() => updateActivity(activity.id, { dailyTarget: activity.dailyTarget + step })} aria-label={t("పెంచు", "Increase daily target")}><Plus /></Button>
             </div>
           )}
@@ -157,7 +173,7 @@ export function Detail({ id, onClose, onShare }: { id: string; onClose: () => vo
                 onChange={event => setTotalText(event.target.value)}
                 onBlur={commitTotal}
                 onKeyDown={event => { if (event.key === "Enter") commitTotal(); }}
-                placeholder={activity.kind === "count" ? t("ఐచ్ఛికం", "Optional") : ""}
+                placeholder={t("ఐచ్ఛికం", "Optional")}
                 inputMode="numeric"
                 aria-label={t("మొత్తం లక్ష్యం", "Total goal")}
                 className="h-11 w-28 text-right"

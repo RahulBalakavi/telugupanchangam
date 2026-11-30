@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { ActiveSession, Activity, Bookmark, NewActivity, SadhanaState, Session, dateKey, withTarget } from "./core";
+import { ActiveSession, Activity, Bookmark, NewActivity, SadhanaState, Session, UnitOption, dateKey, unitFields, withTarget } from "./core";
 import type { Profile, RegimenItem } from "./regimen";
 
 const STORAGE_KEY = "sadhana-v1";
@@ -32,6 +32,7 @@ interface SadhanaStore {
   addActivity: (input: NewActivity) => string;
   updateActivity: (id: string, partial: Partial<NewActivity>) => void;
   removeActivity: (id: string) => void;
+  setUnit: (id: string, option: UnitOption) => void;
   logAmount: (id: string, delta: number, day?: string) => void;
   setBookmark: (textId: string, bookmark: Bookmark) => void;
 }
@@ -135,6 +136,19 @@ export function SadhanaProvider({ children }: { children: ReactNode }) {
   }, [change]);
 
   /**
+   * Switches the unit a text is read in.
+   *
+   * Its log is cleared because the old amounts were in the old unit, and it starts afresh today so the cleared days are not counted as missed.
+   */
+  const setUnit = useCallback((id: string, option: UnitOption) => {
+    change(prev => {
+      const entries = { ...prev.entries };
+      delete entries[id];
+      return { ...prev, entries, activities: prev.activities.map(a => (a.id === id ? { ...a, ...unitFields(option), createdOn: dateKey(new Date()) } : a)) };
+    });
+  }, [change]);
+
+  /**
    * Adds to or subtracts from the amount logged on a day, today by default.
    */
   const logAmount = useCallback((id: string, delta: number, day?: string) => {
@@ -177,20 +191,25 @@ export function SadhanaProvider({ children }: { children: ReactNode }) {
    * Replaces the regimen with the given ordered list.
    *
    * Items match existing activities by id, or by catalog practice, and keep their history.
-   * Activities left out are deleted with their history.
+   * Activities left out are deleted with their history, and a text whose unit changed starts afresh.
    */
   const applyRegimen = useCallback((items: RegimenItem[]) => {
     const createdOn = dateKey(new Date());
     change(prev => {
       const kept = new Set<string>();
+      const reset = new Set<string>();
       const activities = items.map(({ activityId, ...input }) => {
         const match = prev.activities.find(a => !kept.has(a.id) && (activityId ? a.id === activityId : !!a.catalogId && a.catalogId === input.catalogId));
         if (!match) return { ...input, id: newId(), createdOn };
         kept.add(match.id);
+        if (match.unit.en !== input.unit.en) {
+          reset.add(match.id);
+          return { ...match, ...input, days: input.days, targetLog: undefined, createdOn };
+        }
         return { ...match, ...input, days: input.days, targetLog: withTarget(match, input.dailyTarget, createdOn).targetLog };
       });
       const entries = { ...prev.entries };
-      prev.activities.filter(a => !kept.has(a.id)).forEach(a => delete entries[a.id]);
+      prev.activities.filter(a => !kept.has(a.id) || reset.has(a.id)).forEach(a => delete entries[a.id]);
       return { ...prev, activities, entries };
     });
   }, [change]);
@@ -251,7 +270,7 @@ export function SadhanaProvider({ children }: { children: ReactNode }) {
 
   return (
     <SadhanaContext.Provider
-      value={{ activities: state.activities, entries: state.entries, sessions: state.sessions, bookmarks: state.bookmarks || {}, today, profile: state.profile, active, updatedAt: state.updatedAt, ownerId: state.ownerId, replaceAll, claim, release, setProfile, applyRegimen, startSession, finishSession, addActivity, updateActivity, removeActivity, logAmount, setBookmark }}
+      value={{ activities: state.activities, entries: state.entries, sessions: state.sessions, bookmarks: state.bookmarks || {}, today, profile: state.profile, active, updatedAt: state.updatedAt, ownerId: state.ownerId, replaceAll, claim, release, setProfile, applyRegimen, startSession, finishSession, addActivity, updateActivity, removeActivity, setUnit, logAmount, setBookmark }}
     >
       {children}
     </SadhanaContext.Provider>

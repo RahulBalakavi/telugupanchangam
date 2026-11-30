@@ -3,7 +3,7 @@ import { ChevronRight, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useLanguage } from "@/hooks/use-language";
-import { Activity, ActivityKind, Lang, MALA, WEEKDAYS, formatCount, getStats, singular } from "@/lib/sadhana/core";
+import { Activity, ActivityKind, Lang, MALA, WEEKDAYS, formatCount, getStats, singular, UnitOption, readStep, tracksDaily, unitOptions } from "@/lib/sadhana/core";
 import { useSadhana } from "@/lib/sadhana/store";
 
 export const KIND_EMOJI: Record<ActivityKind, string> = { count: "📿", text: "📖", check: "🪔" };
@@ -136,6 +136,35 @@ export function DayPicker({ value, onChange }: { value?: number[]; onChange: (da
 }
 
 /**
+ * Lets the reader of a text choose the unit it is counted in, such as pages or chapters; renders nothing where there is no choice.
+ */
+export function UnitPicker({ activity, onChange }: { activity: Pick<Activity, "kind" | "catalogId" | "unit">; onChange: (option: UnitOption) => void }) {
+  const { lang } = useLang();
+  const options = unitOptions(activity);
+  if (options.length < 2) return null;
+  return (
+    <div className="flex flex-wrap gap-2" role="radiogroup" data-testid="unit-picker">
+      {options.map(option => {
+        const selected = option.unit.en === activity.unit.en;
+        return (
+          <button
+            key={option.unit.en}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            onClick={() => { if (!selected) onChange(option); }}
+            className={`min-h-11 rounded-md border px-4 text-sm font-medium ${selected ? "bg-primary text-primary-foreground border-primary-border" : "bg-card border-card-border"}`}
+            data-testid={`unit-${option.unit.en}`}
+          >
+            {option.unit[lang]}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
  * Lists the weekdays a practice is scheduled on, or says it is daily.
  */
 export function daysLabel(days: number[] | undefined, lang: Lang): string {
@@ -154,6 +183,7 @@ export function PracticeRow({ activity, resting = false, onOpen }: { activity: A
   const stats = getStats(activity, entries[activity.id] || {}, today);
   const finished = activity.kind === "text" && stats.remaining === 0;
   const target = Math.max(1, activity.dailyTarget);
+  const daily = activity.kind === "text" && tracksDaily(activity);
 
   const status = resting
     ? daysLabel(activity.days, lang)
@@ -163,10 +193,13 @@ export function PracticeRow({ activity, resting = false, onOpen }: { activity: A
         ? stats.doneToday ? t("ఈరోజు పూర్తయింది", "Done today") : t("ఈరోజు ఇంకా కాలేదు", "Not yet today")
         : finished
           ? `${t("పూర్తయింది", "Completed")} · ${formatCount(stats.total)} ${activity.unit[lang]}`
-          : lang === "te"
-            ? `${formatCount(stats.total)} / ${formatCount(activity.totalTarget || 0)} ${activity.unit.te}`
-            : `Next: ${singular(activity.unit.en)} ${stats.total + 1} of ${activity.totalTarget}`;
-  const ratio = activity.kind === "text" ? (stats.percent ?? 0) / 100 : Math.min(1, stats.today / target);
+          : daily
+            ? `${formatCount(stats.today)} / ${formatCount(target)} ${activity.unit[lang]} ${t("ఈరోజు", "today")}`
+            : lang === "te"
+              ? `${formatCount(stats.total)} / ${formatCount(activity.totalTarget || 0)} ${activity.unit.te}`
+              : `Next: ${singular(activity.unit.en)} ${stats.total + 1} of ${activity.totalTarget}`;
+  const ratio = activity.kind === "text" && !daily ? (stats.percent ?? 0) / 100 : Math.min(1, stats.today / target);
+  const step = readStep(activity, stats.today);
 
   /**
    * Logs today's practice in one tap, or opens the counter for japa.
@@ -174,7 +207,7 @@ export function PracticeRow({ activity, resting = false, onOpen }: { activity: A
   const act = () => {
     if (activity.kind === "count") onOpen(activity.id);
     else if (activity.kind === "check") logAmount(activity.id, stats.doneToday ? -stats.today : 1);
-    else logAmount(activity.id, 1);
+    else logAmount(activity.id, step);
   };
 
   return (
@@ -207,7 +240,7 @@ export function PracticeRow({ activity, resting = false, onOpen }: { activity: A
           </Button>
         ) : (
           <Button variant={stats.doneToday ? "secondary" : "default"} className="min-h-11 min-w-[4.5rem]" onClick={act} data-testid={`button-log-${activity.id}`}>
-            {activity.kind === "count" ? t("జపం", "Count") : activity.kind === "check" ? t("పూర్తి", "Done") : "+1"}
+            {activity.kind === "count" ? t("జపం", "Count") : activity.kind === "check" ? t("పూర్తి", "Done") : `+${step}`}
           </Button>
         )}
       </CardContent>

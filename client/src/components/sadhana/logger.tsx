@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Check, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Activity, MALA, formatCount, formatDateKey, getStats, singular } from "@/lib/sadhana/core";
+import { Activity, MALA, formatCount, formatDateKey, getStats, singular, readStep } from "@/lib/sadhana/core";
 import { useSadhana } from "@/lib/sadhana/store";
 import { Diya, MalaRing, useLang } from "./parts";
 
@@ -105,14 +105,21 @@ export function Logger({ activity, day }: { activity: Activity; day: string }) {
   }
 
   if (activity.kind === "text") {
+    const unit = activity.unit[lang];
+    const step = readStep(activity, amount);
     return (
       <div className="rounded-xl border border-card-border bg-card p-5 space-y-4">
         <div className="flex items-baseline gap-2">
-          <span className="font-display text-4xl font-semibold tabular-nums">{formatCount(stats.total)}</span>
-          <span className="flex-1 text-muted-foreground">/ {formatCount(goal)} {activity.unit[lang]}</span>
-          <span className="font-semibold text-primary">{stats.percent ?? 0}%</span>
+          <span className="font-display text-4xl font-semibold tabular-nums" data-testid="text-read-total">{formatCount(stats.total)}</span>
+          <span className="flex-1 text-muted-foreground">{goal > 0 ? `/ ${formatCount(goal)} ${unit}` : `${unit} ${t("చదివారు", "read so far")}`}</span>
+          {goal > 0 && <span className="font-semibold text-primary">{stats.percent ?? 0}%</span>}
         </div>
-        {goal <= 120 ? (
+        {(target > 1 || goal === 0) && (
+          <p className={`text-sm font-medium ${met ? "text-primary" : "text-muted-foreground"}`} data-testid="text-read-today">
+            {lang === "te" ? `ఈ రోజు: ${formatCount(amount)} / ${formatCount(target)} ${unit}` : `${formatCount(amount)} of ${formatCount(target)} ${unit} for this day`}
+          </p>
+        )}
+        {goal === 0 ? null : goal <= 120 ? (
           <div className="flex flex-wrap gap-2">
             {Array.from({ length: goal }, (_, i) => {
               const read = i < stats.total;
@@ -135,10 +142,21 @@ export function Logger({ activity, day }: { activity: Activity; day: string }) {
         {finished ? (
           <p className="flex items-center gap-2 font-medium text-primary"><Diya size={22} /> {t("పూర్తయింది", "Completed")}</p>
         ) : (
-          <Button className="w-full min-h-12 text-base" onClick={() => logAmount(activity.id, 1, day)} data-testid="button-finish-unit">
-            <Check />
-            {lang === "te" ? `చదివాను · ${stats.total + 1} / ${goal}` : `Finished ${singular(activity.unit.en)} ${stats.total + 1}`}
-          </Button>
+          <div className="flex gap-2">
+            <Button className="flex-1 min-h-12 text-base" onClick={() => logAmount(activity.id, step, day)} data-testid="button-finish-unit">
+              <Check />
+              {step > 1
+                ? lang === "te" ? `${step} ${unit} చదివాను` : `Read ${step} ${unit}`
+                : target > 1 || goal === 0
+                  ? lang === "te" ? `మరో 1 ${unit} చదివాను` : `Read 1 more ${singular(activity.unit.en)}`
+                  : lang === "te" ? `చదివాను · ${stats.total + 1} / ${goal}` : `Finished ${singular(activity.unit.en)} ${stats.total + 1}`}
+            </Button>
+            {step > 1 && (
+              <Button variant="outline" className="min-h-12 px-4 text-base" onClick={() => logAmount(activity.id, 1, day)} aria-label={t("ఒకటి జోడించు", "Add one")} data-testid="button-add-one">
+                +1
+              </Button>
+            )}
+          </div>
         )}
         <div className="flex items-center min-h-9">
           {amount > 0 && (
