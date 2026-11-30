@@ -20,6 +20,7 @@ export interface SadhanaConfig {
   secret: string;
   googleClientId: string;
   appleServicesId: string;
+  switchedOff?: boolean;
   fetchJwks: (url: string) => Promise<Jwks>;
   now: () => number;
   sendPush?: (deviceId: string, payload: ReminderPayload) => Promise<unknown>;
@@ -78,16 +79,17 @@ export function sadhanaConfigFromEnv(): SadhanaConfig {
     secret: process.env.SADHANA_SESSION_SECRET || "",
     googleClientId: process.env.GOOGLE_CLIENT_ID || "",
     appleServicesId: process.env.APPLE_SERVICES_ID || "",
+    switchedOff: /^(false|0|off|no)$/i.test((process.env.SADHANA_ENABLED || "").trim()),
     fetchJwks: fetchJwksCached,
     now: () => Date.now(),
   };
 }
 
 /**
- * Reports whether accounts can work: a session secret and at least one sign-in provider are configured.
+ * Reports whether Sadhana is on: not switched off by SADHANA_ENABLED, and a session secret and at least one sign-in provider are configured.
  */
 export function isEnabled(config: SadhanaConfig): boolean {
-  return config.secret.length >= 32 && (config.googleClientId.length > 0 || config.appleServicesId.length > 0);
+  return !config.switchedOff && config.secret.length >= 32 && (config.googleClientId.length > 0 || config.appleServicesId.length > 0);
 }
 
 /**
