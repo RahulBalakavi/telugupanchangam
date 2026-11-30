@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useEffect, useRef } from "react";
+import { lazy, Suspense, useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { useRoute, Link } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { TodayPanchang } from "@/components/today-panchang";
@@ -21,13 +21,15 @@ import { FestivalSpotlight } from "@/components/festival-spotlight";
 import { ChatWidget } from "@/components/chat-widget";
 import { vrathamForDate, vrathamBySlug, type Vratham } from "@/lib/vrathams";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Calendar, CalendarPlus, Sparkles, Settings, Flower2, Sun, Moon } from "lucide-react";
+import { Calendar, CalendarPlus, Flame, Sparkles, Settings, Flower2, Sun, Moon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useLanguage } from "@/hooks/use-language";
 import { useTheme } from "@/lib/theme-provider";
 import type { CalendarDay, PanchangData, Festival, TempleEvent, NotificationPreference } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+
+const Sadhana = lazy(() => import("@/components/sadhana/sadhana"));
 
 export default function Home() {
   const { t } = useLanguage();
@@ -81,6 +83,10 @@ export default function Home() {
   const { data: upcomingEvents, isLoading: loadingEvents } = useQuery<TempleEvent[]>({
     queryKey: ["/api/temple-events/upcoming"],
   });
+
+  // Sadhana needs accounts; the tab appears only once the server has them configured.
+  const { data: sadhanaConfig } = useQuery<{ enabled: boolean }>({ queryKey: ["/api/sadhana/config"], staleTime: Infinity });
+  const sadhanaEnabled = sadhanaConfig?.enabled === true;
 
   const { data: preferences, isLoading: loadingPrefs } = useQuery<NotificationPreference>({
     queryKey: ["/api/notifications/preferences"],
@@ -166,10 +172,15 @@ export default function Home() {
   // initial deep link and never fights later in-app navigation.
   const [, festRouteParams] = useRoute("/festivals/:slug");
   const [, vrathRouteParams] = useRoute("/vrathams/:slug");
+  const [sadhanaRoute] = useRoute("/sadhana");
   const deepLinkHandled = useRef(false);
   useEffect(() => {
     if (deepLinkHandled.current) return;
-    if (vrathRouteParams?.slug) {
+    if (sadhanaRoute) {
+      if (!sadhanaEnabled) return;
+      setActiveTab("sadhana");
+      deepLinkHandled.current = true;
+    } else if (vrathRouteParams?.slug) {
       openVrathamBySlug(vrathRouteParams.slug);
       deepLinkHandled.current = true;
     } else if (festRouteParams?.slug && allFestivals) {
@@ -179,7 +190,7 @@ export default function Home() {
         deepLinkHandled.current = true;
       }
     }
-  }, [festRouteParams, vrathRouteParams, allFestivals, openFestival, openVrathamBySlug]);
+  }, [sadhanaRoute, sadhanaEnabled, festRouteParams, vrathRouteParams, allFestivals, openFestival, openVrathamBySlug]);
 
   // Feed the day's real sunrise/sunset into the theme so auto mode flips at
   // the actual local horizon rather than a fixed 6am–6pm window.
@@ -251,7 +262,7 @@ export default function Home() {
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
           {/* Desktop: centered top tabs. Mobile: fixed bottom icon nav. */}
           <TabsList
-            className="fixed inset-x-0 bottom-0 z-50 grid h-16 grid-cols-4 rounded-none border-t bg-background/95 p-0 backdrop-blur pb-[env(safe-area-inset-bottom)] md:static md:mx-auto md:h-10 md:w-full md:max-w-lg md:rounded-md md:border-0 md:bg-muted md:p-1"
+            className={`fixed inset-x-0 bottom-0 z-50 grid h-16 ${sadhanaEnabled ? "grid-cols-5" : "grid-cols-4"} rounded-none border-t bg-background/95 p-0 backdrop-blur pb-[env(safe-area-inset-bottom)] md:static md:mx-auto md:h-10 md:w-full md:max-w-xl md:rounded-md md:border-0 md:bg-muted md:p-1`}
             data-testid="tabs-main"
           >
             <TabsTrigger
@@ -262,6 +273,16 @@ export default function Home() {
               <Calendar className="h-5 w-5 md:h-4 md:w-4" />
               <span className="text-[10px] leading-none md:text-sm">{t("క్యాలెండర్", "Calendar")}</span>
             </TabsTrigger>
+            {sadhanaEnabled && (
+            <TabsTrigger
+              value="sadhana"
+              className="h-full flex-col gap-1 rounded-none data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none md:h-auto md:flex-row md:gap-2 md:rounded-sm md:data-[state=active]:bg-background md:data-[state=active]:text-foreground md:data-[state=active]:shadow-sm"
+              data-testid="tab-sadhana"
+            >
+              <Flame className="h-5 w-5 md:h-4 md:w-4" />
+              <span className="text-[10px] leading-none md:text-sm">{t("సాధన", "Sadhana")}</span>
+            </TabsTrigger>
+            )}
             <TabsTrigger
               value="events"
               className="h-full flex-col gap-1 rounded-none data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none md:h-auto md:flex-row md:gap-2 md:rounded-sm md:data-[state=active]:bg-background md:data-[state=active]:text-foreground md:data-[state=active]:shadow-sm"
@@ -316,6 +337,14 @@ export default function Home() {
 
             <Sankalpam panchang={todayPanchang} />
           </TabsContent>
+
+          {sadhanaEnabled && (
+          <TabsContent value="sadhana" data-testid="tabcontent-sadhana">
+            <Suspense fallback={null}>
+              <Sadhana panchang={todayPanchang} />
+            </Suspense>
+          </TabsContent>
+          )}
 
           <TabsContent value="events" className="space-y-6" data-testid="tabcontent-events">
             {selectedFestival ? (

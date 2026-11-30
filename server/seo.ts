@@ -18,6 +18,7 @@ import { getPanchangForDate, getTodayInTimezone, getDayPeriods, type DayPeriod }
 import { getMuhurtam } from "./muhurtam";
 import { buildIcs } from "./ics";
 import { VRATHAMS, vrathamBySlug } from "../client/src/lib/vrathams";
+import { isEnabled, loadShare, sadhanaConfigFromEnv } from "./sadhana";
 import { festivalContent, festivalImage } from "../client/src/lib/festival-content";
 
 const SITE = "https://mytelugupanchangam.space";
@@ -33,6 +34,7 @@ interface PageMeta {
   maxAge: number; // seconds for Cache-Control
   ogTitle?: string; // punchier share title; falls back to title
   ogImagePath?: string; // page-specific 1200×630 card; falls back to /og-image.png
+  noindex?: boolean; // personal pages such as share links stay out of search
 }
 
 // ---- escaping helpers ----
@@ -895,6 +897,10 @@ export function injectSeo(template: string, meta: PageMeta): string {
     `<meta name="twitter:description" content="${esc(meta.description)}" />`,
   );
 
+  if (meta.noindex) {
+    html = replaceOrInsert(html, /<meta\s+name=["']robots["'][^>]*>/i, `<meta name="robots" content="noindex, nofollow" />`);
+  }
+
   // JSON-LD before </head>
   const ld = meta.jsonLd.map(jsonLdTag).join("\n");
   html = html.replace(/<\/head>/i, `${ld}\n</head>`);
@@ -1016,6 +1022,36 @@ export function registerSeoRoutes(app: Express, distPath: string): void {
       .type("text/plain; charset=utf-8")
       .set("Cache-Control", "public, max-age=3600")
       .send(buildLlmsTxt());
+  });
+
+  // Shared sadhana progress: a personal page, so link previews get a real
+  // title and description but search engines are told not to index it.
+  app.get("/s/:shareId", async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      if (!isEnabled(sadhanaConfigFromEnv())) return next();
+      const shared = await loadShare(String(req.params.shareId), Date.now()).catch(() => null);
+      if (!shared) return next();
+      const lines = shared.activities.map((a) => (a.percent !== null ? `${a.name.en} ${a.percent}%` : a.name.en));
+      const streak = shared.regimen ? shared.regimen.streak : shared.activities[0]?.streak ?? 0;
+      const title = `${shared.displayName}'s sadhana — Telugu Panchangam`;
+      const description = `${streak > 0 ? `${streak}-day streak · ` : ""}${lines.slice(0, 4).join(", ")}`;
+      res
+        .type("html")
+        .set("Cache-Control", "private, max-age=60")
+        .send(
+          injectSeo(template, {
+            title,
+            description,
+            canonicalPath: `/s/${req.params.shareId}`,
+            jsonLd: [],
+            bodyHtml: `<main><h1>${esc(title)}</h1><p>${esc(description)}</p></main>`,
+            maxAge: 60,
+            noindex: true,
+          }),
+        );
+    } catch (err) {
+      next(err);
+    }
   });
 
   app.get(

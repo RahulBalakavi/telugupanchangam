@@ -15,6 +15,7 @@ import RahuKalamPage from "@/pages/rahu-kalam";
 
 // three.js + the orrery only load when someone opens /sky.
 const SkyPage = lazy(() => import("@/pages/sky"));
+const SharedSadhanaPage = lazy(() => import("@/pages/shared-sadhana"));
 
 function Router() {
   const [location] = useLocation();
@@ -32,6 +33,7 @@ function Router() {
       <Route path="/panchangam/:date" component={Home} />
       <Route path="/festivals" component={Home} />
       <Route path="/festivals/:slug" component={Home} />
+      <Route path="/sadhana" component={Home} />
       <Route path="/vrathams" component={Home} />
       <Route path="/vrathams/:slug" component={Home} />
       <Route path="/eclipses" component={EclipsesPage} />
@@ -39,6 +41,11 @@ function Router() {
       <Route path="/sky">
         <Suspense fallback={<div className="min-h-screen grid place-items-center bg-[#050510] text-white/50 text-sm">Loading the sky…</div>}>
           <SkyPage />
+        </Suspense>
+      </Route>
+      <Route path="/s/:shareId">
+        <Suspense fallback={null}>
+          <SharedSadhanaPage />
         </Suspense>
       </Route>
       <Route component={NotFound} />

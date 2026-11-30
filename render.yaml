@@ -43,3 +43,16 @@ services:
         sync: false
       - key: VITE_SENTRY_DSN
         sync: false
+      # Sadhana accounts (server/sadhana.ts). The Sadhana tab and its API stay
+      # switched off until the secret and at least one provider id are set.
+      # SADHANA_SESSION_SECRET signs session cookies: any random string of 32+
+      # characters; changing it signs everyone out.
+      - key: SADHANA_SESSION_SECRET
+        sync: false
+      # OAuth client id of type "Web application" from Google Cloud, with
+      # https://mytelugupanchangam.space as an authorized JavaScript origin.
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      # Optional: Sign in with Apple Services ID for this domain.
+      - key: APPLE_SERVICES_ID
+        sync: false

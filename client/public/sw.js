@@ -7,7 +7,8 @@ const STATIC_ASSETS = [
 // Endpoints that should never be cached (time-sensitive data)
 const NO_CACHE_PATTERNS = [
   '/api/panchang/today',
-  '/api/calendar/'
+  '/api/calendar/',
+  '/api/sadhana/'
 ];
 
 self.addEventListener('install', (event) => {
@@ -77,6 +78,9 @@ self.addEventListener('notificationclick', (event) => {
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
       for (const client of clientList) {
         if (client.url.includes(self.location.origin) && 'focus' in client) {
+          if (urlToOpen !== '/' && 'navigate' in client) {
+            return client.navigate(urlToOpen).then((opened) => (opened || client).focus());
+          }
           return client.focus();
         }
       }

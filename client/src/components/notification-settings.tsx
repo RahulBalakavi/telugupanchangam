@@ -26,7 +26,7 @@ async function urlBase64ToUint8Array(base64String: string): Promise<Uint8Array> 
   return outputArray;
 }
 
-async function subscribeToPush(): Promise<PushSubscription | null> {
+export async function subscribeToPush(): Promise<PushSubscription | null> {
   try {
     const registration = await navigator.serviceWorker.ready;
     
@@ -200,7 +200,10 @@ export function NotificationSettings({ preferences, onSave, isLoading }: Notific
         setIsSubscribing(false);
       }
     } else if (!checked) {
-      await unsubscribeFromPush();
+      // The daily Sadhana reminder shares this device's push subscription, so
+      // keep it alive while that reminder is on; the saved preference alone
+      // stops the tithi notifications.
+      if (localStorage.getItem("sadhana-reminder") !== "1") await unsubscribeFromPush();
       setSettings((prev) => ({ ...prev, enabled: false }));
     } else {
       setSettings((prev) => ({ ...prev, enabled: checked }));
