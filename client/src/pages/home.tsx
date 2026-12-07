@@ -143,6 +143,13 @@ export default function Home() {
     setTimeout(() => setHighlightedDate(null), 4000);
   }, []);
 
+  const jumpToDate = useCallback((isoDate: string) => {
+    const d = new Date(isoDate + "T12:00:00");
+    setCurrentMonth(new Date(d.getFullYear(), d.getMonth(), 1));
+    setHighlightedDate(isoDate);
+    setTimeout(() => setHighlightedDate(null), 4000);
+  }, []);
+
   // A vratham whose festival is today (drives the day-of banner).
   const todayVratham = useMemo(() => {
     const now = new Date();
@@ -325,6 +332,7 @@ export default function Home() {
                   selectedDate={selectedDate}
                   highlightedDate={highlightedDate}
                   isLoading={loadingMonth}
+                  onDateJump={jumpToDate}
                 />
               </div>
               <div className="space-y-6">
