@@ -25,6 +25,9 @@ export interface UsageStats {
   mau: number;
   totalDevicesEver: number;
   dailyCounts: { day: string; devices: number; visits: number }[];
+  // One row per calendar month (UTC) since tracking began: unique devices
+  // active that month, and how many of them were seen for the first time.
+  mauByMonth: { month: string; devices: number; newDevices: number }[];
   pwaDevices7d: number;
   languages7d: { language: string; devices: number }[];
   topPages7d: { path: string; views: number }[];
@@ -209,6 +212,25 @@ export class DatabaseStorage implements IStorage {
       .select({ totalDevicesEver: sql<number>`count(distinct ${dailyVisits.deviceId})::int` })
       .from(dailyVisits);
 
+    const { rows: mauRows } = await db.execute<{ month: string; devices: number; new_devices: number }>(sql`
+      with firsts as (
+        select ${dailyVisits.deviceId} as device_id, left(min(${dailyVisits.day})::text, 7) as first_month
+        from ${dailyVisits} group by ${dailyVisits.deviceId}
+      ),
+      monthly as (
+        select left(${dailyVisits.day}::text, 7) as month, count(distinct ${dailyVisits.deviceId})::int as devices
+        from ${dailyVisits} group by 1
+      )
+      select m.month, m.devices,
+        (select count(*)::int from firsts f where f.first_month = m.month) as new_devices
+      from monthly m order by m.month
+    `);
+    const mauByMonth = mauRows.map((r) => ({
+      month: r.month,
+      devices: Number(r.devices),
+      newDevices: Number(r.new_devices),
+    }));
+
     return {
       today,
       dau: windows?.dau ?? 0,
@@ -216,6 +238,7 @@ export class DatabaseStorage implements IStorage {
       mau: windows?.mau ?? 0,
       totalDevicesEver,
       dailyCounts,
+      mauByMonth,
       pwaDevices7d: windows?.pwaDevices7d ?? 0,
       languages7d,
       topPages7d,
