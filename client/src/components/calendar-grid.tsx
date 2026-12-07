@@ -6,6 +6,10 @@ import { cn } from "@/lib/utils";
 import type { CalendarDay } from "@shared/schema";
 import { Skeleton } from "@/components/ui/skeleton";
 import { festivalContent } from "@/lib/festival-content";
+import { Input } from "@/components/ui/input";
+import { parseTypedDate } from "@/lib/parse-date";
+import { useLanguage } from "@/hooks/use-language";
+import { useState, type FormEvent } from "react";
 
 interface CalendarGridProps {
   days: CalendarDay[];
@@ -15,6 +19,8 @@ interface CalendarGridProps {
   selectedDate?: Date;
   highlightedDate?: string | null;
   isLoading?: boolean;
+  /** Called with "YYYY-MM-DD" when someone types a valid date and presses Go. */
+  onDateJump?: (isoDate: string) => void;
 }
 
 const weekDays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -28,7 +34,24 @@ export function CalendarGrid({
   selectedDate,
   highlightedDate,
   isLoading,
+  onDateJump,
 }: CalendarGridProps) {
+  const { t } = useLanguage();
+  const [typedDate, setTypedDate] = useState("");
+  const [dateError, setDateError] = useState(false);
+
+  const submitTypedDate = (e: FormEvent) => {
+    e.preventDefault();
+    const iso = parseTypedDate(typedDate);
+    if (!iso) {
+      setDateError(true);
+      return;
+    }
+    setDateError(false);
+    setTypedDate("");
+    onDateJump?.(iso);
+  };
+
   const goToPreviousMonth = () => {
     const newDate = new Date(currentMonth);
     newDate.setMonth(newDate.getMonth() - 1);
@@ -104,6 +127,35 @@ export function CalendarGrid({
             <ChevronRight className="h-4 w-4" />
           </Button>
         </div>
+        {onDateJump && (
+          <form
+            onSubmit={submitTypedDate}
+            className="w-full flex flex-wrap items-center gap-2"
+            data-testid="form-date-jump"
+          >
+            <Input
+              value={typedDate}
+              onChange={(e) => {
+                setTypedDate(e.target.value);
+                if (dateError) setDateError(false);
+              }}
+              placeholder={t("తేదీ: DD/MM/YYYY", "Go to date: DD/MM/YYYY")}
+              aria-label={t("తేదీ టైప్ చేయండి", "Type a date")}
+              aria-invalid={dateError}
+              inputMode="numeric"
+              className={cn("h-9 max-w-[220px]", dateError && "border-destructive")}
+              data-testid="input-date-jump"
+            />
+            <Button type="submit" variant="outline" size="sm" data-testid="button-date-jump">
+              {t("వెళ్ళు", "Go")}
+            </Button>
+            {dateError && (
+              <span className="text-xs text-destructive" role="alert" data-testid="text-date-jump-error">
+                {t("సరైన తేదీ ఇవ్వండి (ఉదా. 25/12/2026)", "Enter a valid date, e.g. 25/12/2026")}
+              </span>
+            )}
+          </form>
+        )}
       </CardHeader>
       
       <CardContent className="p-2 md:p-4">
